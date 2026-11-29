@@ -14,6 +14,11 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Laxmi Electronics & Furnitures",
   description: "Laxmi Electronics & Furnitures - Billing, Inventory and Customer Management",
+  icons: {
+    icon: "/icon.png",
+    shortcut: "/icon.png",
+    apple: "/icon.png",
+  },
   openGraph: {
     title: "Laxmi Electronics & Furnitures",
     description: "Laxmi Electronics & Furnitures - Billing, Inventory and Customer Management",

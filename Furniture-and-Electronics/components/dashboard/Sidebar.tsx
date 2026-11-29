@@ -118,14 +118,22 @@ export default function Sidebar({
     <aside
       className={`sticky top-0 flex h-screen w-[286px] shrink-0 self-start flex-col overflow-hidden no-scrollbar bg-[#0B1421] px-4 pb-4 pt-5 text-white z-20 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
-      {/* Ambient Lighting Gradients */}
+      {/* Ambient Lighting Gradients (radial-gradient instead of blur-3xl for 60fps mobile) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-28 -top-28 h-72 w-72 rounded-full bg-[#283041]/55 blur-3xl"
+        className="pointer-events-none absolute -right-28 -top-28 h-72 w-72 rounded-full"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(40,48,65,0.55) 0%, rgba(40,48,65,0) 70%)",
+        }}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-32 -left-28 h-72 w-72 rounded-full bg-slate-700/25 blur-3xl"
+        className="pointer-events-none absolute -bottom-32 -left-28 h-72 w-72 rounded-full"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(51,65,85,0.28) 0%, rgba(51,65,85,0) 70%)",
+        }}
       />
 
       {/* Brand Header */}

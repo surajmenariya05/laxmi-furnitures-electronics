@@ -2,9 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { Menu } from "lucide-react";
 import Sidebar from "@/components/dashboard/Sidebar";
+import MobileSidebarDrawer from "@/components/mobileview/MobileSidebarDrawer";
 import NotificationBell from "@/components/dashboard/NotificationBell";
 import DepartmentSwitcher from "@/components/dashboard/department/DepartmentSwitcher";
 
@@ -27,44 +27,11 @@ export default function DashboardShell({
       <Sidebar isOwner={isOwner} idPrefix="desktop" className="hidden lg:flex" />
 
       {/* Mobile Slide-Over Drawer */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setMobileMenuOpen(false)}
-              className="fixed inset-0 bg-black/55 backdrop-blur-sm"
-            />
-            <motion.div
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ type: "spring", stiffness: 380, damping: 36 }}
-              className="fixed inset-y-0 left-0 z-50 flex"
-            >
-              <div className="relative">
-                <Sidebar
-                  isOwner={isOwner}
-                  idPrefix="mobile"
-                  onPageChange={() => setMobileMenuOpen(false)}
-                  className="h-full shadow-2xl"
-                />
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  aria-label="Close navigation menu"
-                  className="absolute top-4 right-3 z-30 flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white transition"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <MobileSidebarDrawer
+        isOpen={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        isOwner={isOwner}
+      />
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 relative z-10">

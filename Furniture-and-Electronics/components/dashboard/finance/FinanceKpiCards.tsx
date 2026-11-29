@@ -2,7 +2,7 @@
 
 import React from "react";
 import KpiCard from "@/components/ui/KpiCard";
-import { FaFileInvoiceDollar, FaUniversity } from "react-icons/fa";
+import { FaFileInvoiceDollar, FaUniversity, FaRupeeSign } from "react-icons/fa";
 import { FinanceKpis } from "@/hooks/useFinanceRecords";
 
 interface FinanceKpiCardsProps {
@@ -14,7 +14,7 @@ export default function FinanceKpiCards({ kpis, isOwner }: FinanceKpiCardsProps)
   return (
     <div
       className={`grid ${
-        isOwner ? "grid-cols-2" : "grid-cols-1 max-w-md"
+        isOwner ? "grid-cols-2 md:grid-cols-3" : "grid-cols-2"
       } gap-3 sm:gap-4 mb-5 sm:mb-6`}
     >
       <KpiCard
@@ -34,6 +34,15 @@ export default function FinanceKpiCards({ kpis, isOwner }: FinanceKpiCardsProps)
           icon={<FaUniversity className="w-4 h-4" />}
         />
       )}
+
+      <KpiCard
+        label="Total Downpayment"
+        value={`₹${Number(kpis.totalDownpayment || 0).toLocaleString("en-IN")}`}
+        note="Collected upfront"
+        accent="amber"
+        icon={<FaRupeeSign className="w-4 h-4" />}
+        className={isOwner ? "col-span-2 md:col-span-1" : ""}
+      />
     </div>
   );
 }

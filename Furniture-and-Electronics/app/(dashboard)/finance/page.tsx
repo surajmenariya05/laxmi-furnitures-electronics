@@ -32,6 +32,7 @@ export default function FinancePage() {
     handleApplyCustomRange,
     records,
     kpis,
+    nextInvoiceNumber,
     providers,
     isLoading,
     mutateProviders,
@@ -155,6 +156,7 @@ export default function FinancePage() {
         onClose={() => setShowFormModal(false)}
         editingRecord={editingRecord}
         providers={providers}
+        nextInvoiceNumber={nextInvoiceNumber}
         isOwner={isOwner}
         onSave={handleSaveRecord}
       />

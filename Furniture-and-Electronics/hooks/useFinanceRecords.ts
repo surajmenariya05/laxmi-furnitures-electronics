@@ -41,6 +41,7 @@ export interface FinanceRecordItem {
 
 export interface FinanceKpis {
   totalCount: number;
+  totalDownpayment?: number;
   totalBankReceived?: number;
 }
 
@@ -103,9 +104,11 @@ export function useFinanceRecords() {
   const records: FinanceRecordItem[] = recordsResponse?.records || [];
   const kpis: FinanceKpis = recordsResponse?.kpis || {
     totalCount: 0,
+    totalDownpayment: 0,
     totalBankReceived: 0,
   };
   const providers: FinanceProviderItem[] = providersData || [];
+  const nextInvoiceNumber: string = recordsResponse?.nextInvoiceNumber || "2306";
   const isLoading = !recordsResponse && !recordsError;
 
   const handleSelectPreset = (preset: "ALL" | "7" | "30" | "90") => {
@@ -159,6 +162,7 @@ export function useFinanceRecords() {
     handleApplyCustomRange,
     records,
     kpis,
+    nextInvoiceNumber,
     providers,
     isLoading,
     mutateProviders,

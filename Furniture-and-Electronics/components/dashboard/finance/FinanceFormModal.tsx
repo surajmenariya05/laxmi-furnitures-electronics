@@ -11,6 +11,7 @@ interface FinanceFormModalProps {
   onClose: () => void;
   editingRecord: FinanceRecordItem | null;
   providers: FinanceProviderItem[];
+  nextInvoiceNumber?: string;
   isOwner: boolean;
   onSave: (
     payload: any,
@@ -24,6 +25,7 @@ export default function FinanceFormModal({
   onClose,
   editingRecord,
   providers,
+  nextInvoiceNumber = "2306",
   isOwner,
   onSave,
 }: FinanceFormModalProps) {
@@ -86,17 +88,17 @@ export default function FinanceFormModal({
       setCustomerPhone("");
       setCustomerAddress("");
       setFinanceProviderId(providers[0]?.id ? String(providers[0].id) : "");
-      setInvoiceNumber("");
+      setInvoiceNumber(nextInvoiceNumber);
       setFinanceDate(new Date().toISOString().split("T")[0]);
       setProductName("");
       setSerialNumber("");
       setHsnSac("");
       setQuantity("1");
       setProductPrice("");
-      setDownpayment("0");
+      setDownpayment("");
       setNetAmountReceived("");
     }
-  }, [isOpen, editingRecord, providers, isOwner]);
+  }, [isOpen, editingRecord, providers, nextInvoiceNumber, isOwner]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -317,7 +319,7 @@ export default function FinanceFormModal({
               </label>
               <input
                 type="text"
-                placeholder="Auto-generated if blank"
+                placeholder={`Auto: ${nextInvoiceNumber}`}
                 value={invoiceNumber}
                 onChange={(e) => setInvoiceNumber(e.target.value)}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono font-semibold focus:outline-none focus:border-indigo-500"

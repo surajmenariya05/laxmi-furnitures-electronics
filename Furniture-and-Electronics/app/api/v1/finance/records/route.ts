@@ -6,6 +6,21 @@ import { formatName } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
+async function getNextFinanceInvoiceNumber(): Promise<string> {
+  const existingInvoices = await prisma.financeRecord.findMany({
+    select: { invoiceNumber: true },
+  });
+  let maxNum = 2305;
+  for (const row of existingInvoices) {
+    const raw = (row.invoiceNumber || "").trim();
+    if (/^\d+$/.test(raw)) {
+      const parsed = parseInt(raw, 10);
+      if (parsed > maxNum) maxNum = parsed;
+    }
+  }
+  return String(maxNum + 1);
+}
+
 export async function GET(req: Request) {
   try {
     const session = await getServerSession(authOptions);
@@ -54,7 +69,7 @@ export async function GET(req: Request) {
       ];
     }
 
-    const [records, allDateMatchingRecords] = await Promise.all([
+    const [records, allDateMatchingRecords, nextInvoiceNumber] = await Promise.all([
       prisma.financeRecord.findMany({
         where,
         skip,
@@ -71,12 +86,18 @@ export async function GET(req: Request) {
         where: where.financeDate ? { financeDate: where.financeDate } : {},
         select: {
           id: true,
+          downpayment: true,
           netAmountReceived: true,
         },
       }),
+      getNextFinanceInvoiceNumber(),
     ]);
 
     const totalCount = allDateMatchingRecords.length;
+    const totalDownpayment = allDateMatchingRecords.reduce(
+      (sum, r) => sum + Number(r.downpayment || 0),
+      0
+    );
     const totalBankReceived = isOwner
       ? allDateMatchingRecords.reduce(
           (sum, r) => sum + Number(r.netAmountReceived || 0),
@@ -125,8 +146,10 @@ export async function GET(req: Request) {
       records: data,
       kpis: {
         totalCount,
+        totalDownpayment,
         ...(isOwner ? { totalBankReceived } : {}),
       },
+      nextInvoiceNumber,
       isOwner,
     });
   } catch (error) {
@@ -174,11 +197,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Valid Product Price is required" }, { status: 400 });
     }
 
-    const year = new Date().getFullYear();
     let finalInvoiceNo = invoiceNumber ? String(invoiceNumber).trim() : "";
     if (!finalInvoiceNo) {
-      const count = await prisma.financeRecord.count();
-      finalInvoiceNo = `FIN-${year}-${String(count + 1).padStart(4, "0")}`;
+      finalInvoiceNo = await getNextFinanceInvoiceNumber();
     }
 
     const created = await prisma.financeRecord.create({

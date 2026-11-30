@@ -94,9 +94,7 @@ export default function BillingCartTable({
               const isConfigured =
                 item.configuredPrice !== undefined &&
                 item.configuredPrice !== item.product.sellingPrice;
-              const isFurniture =
-                item.product.department === "FURNITURE" ||
-                item.product.productType === "quantity";
+              const isFurniture = item.product.department === "FURNITURE";
 
               return (
                 <tr key={item.cartItemId} className="hover:bg-gray-50/50">
@@ -218,7 +216,7 @@ export default function BillingCartTable({
 
                   {/* Unit / Qty / Serial No. Selection */}
                   <td className="px-4 py-3 whitespace-nowrap">
-                    {!isFurniture && item.product.productType !== "quantity" ? (
+                    {!isFurniture ? (
                       item.isExisting ? (
                         <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-gray-100 text-gray-800 border border-gray-200">
                           SN: {item.productUnit?.imeiNumber || item.selectedUnitId || "Assigned"}

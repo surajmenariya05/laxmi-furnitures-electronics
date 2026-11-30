@@ -196,6 +196,7 @@ export async function POST(req: Request) {
       // 3. Process Cart Items and calculate totals
       let subtotal = 0;
       const billItemsData = [];
+      const itemDepartments = new Set<string>();
 
       for (const item of items) {
         const { productId, quantity, productUnitId } = item;
@@ -208,6 +209,8 @@ export async function POST(req: Request) {
         if (!product || !product.isActive) {
           throw new Error(`Product with ID ${productId} not found or inactive.`);
         }
+
+        itemDepartments.add((product.department || "FURNITURE").toUpperCase());
 
         // Configured rate takes priority if specified; otherwise fall back to catalog selling price
         const configuredRate =
@@ -228,7 +231,14 @@ export async function POST(req: Request) {
         const lineTotal = effectivePrice * qty;
         subtotal += lineTotal;
 
-        if (product.productType !== "quantity") {
+        const hasSerialInput = Boolean(
+          productUnitId || (item.serialNumber && String(item.serialNumber).trim())
+        );
+
+        if (
+          product.department !== "FURNITURE" &&
+          (product.productType !== "quantity" || hasSerialInput)
+        ) {
           // Serialized: quantity must be 1 per unit
           let unitId: number;
 
@@ -333,12 +343,19 @@ export async function POST(req: Request) {
       const dueAmount = totalAmount - actualPaid;
       const paymentStatus = dueAmount > 0 ? "PARTIAL" : "PAID";
 
-      // 4. Create the Bill
+      // 4. Create the Bill (derive department from cart items when uniform)
+      const resolvedDepartment =
+        itemDepartments.size === 1
+          ? Array.from(itemDepartments)[0]
+          : body.department && String(body.department).toUpperCase() !== "ALL"
+          ? String(body.department).toUpperCase()
+          : "FURNITURE";
+
       const billData: any = {
         billNumber: nextBillNo,
         customerId,
         createdByUserId,
-        department: (body.department || "FURNITURE").toUpperCase(),
+        department: resolvedDepartment,
         billType: "REGULAR",
         subtotal: taxableAmount,
         discount: discountVal,

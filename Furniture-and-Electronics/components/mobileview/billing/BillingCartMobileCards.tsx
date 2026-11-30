@@ -41,9 +41,7 @@ export default function BillingCartMobileCards({
         const isConfigured =
           item.configuredPrice !== undefined &&
           item.configuredPrice !== item.product.sellingPrice;
-        const isFurniture =
-          item.product.department === "FURNITURE" ||
-          item.product.productType === "quantity";
+        const isFurniture = item.product.department === "FURNITURE";
         const maxStock = item.isExisting
           ? (item.product.quantityInStock || 0) + (item.originalQuantity || 0)
           : item.product.quantityInStock;
@@ -131,7 +129,7 @@ export default function BillingCartMobileCards({
 
               {/* Qty / Serial */}
               <div>
-                {!isFurniture && item.product.productType !== "quantity" ? (
+                {!isFurniture ? (
                   item.isExisting ? (
                     <span className="inline-flex px-2 py-1 rounded text-[11px] font-mono font-bold bg-gray-100 text-gray-800 border border-gray-200">
                       SN: {item.productUnit?.imeiNumber || item.selectedUnitId || "Assigned"}

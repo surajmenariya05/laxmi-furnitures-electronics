@@ -57,7 +57,7 @@ export default function InventoryPage() {
     getKey,
     ([_, cat, search, dept, p]: [string, number | undefined, string, string, number]) =>
       getProducts(cat, search, undefined, p, 50, undefined, undefined, dept),
-    { dedupingInterval: 2000, revalidateFirstPage: true, revalidateOnFocus: true, refreshInterval: 15000 }
+    { dedupingInterval: 2000, revalidateFirstPage: true, revalidateOnFocus: true, refreshInterval: 15000, keepPreviousData: true }
   );
 
   const products: any[] = data ? [].concat(...data.map((d: any) => Array.isArray(d) ? d : d.items || [])) : [];
@@ -106,7 +106,8 @@ export default function InventoryPage() {
     setSize(1);
     setSelectedCategory(undefined);
     getCategories(department).then(setCategories).catch(console.error);
-  }, [department, setSize]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [department]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -282,7 +283,7 @@ export default function InventoryPage() {
     return false;
   })();
 
-  if (products.length === 0 && loading) {
+  if (products.length === 0 && loading && !selectedCategory && !debouncedSearch) {
     return <InventoryLoading />;
   }
 
@@ -326,7 +327,10 @@ export default function InventoryPage() {
           <CategorySelector
             categories={categories}
             selectedCategoryId={selectedCategory?.toString() || ""}
-            onChange={(catId) => setSelectedCategory(catId ? Number(catId) : undefined)}
+            onChange={(catId) => {
+              setSelectedCategory(catId ? Number(catId) : undefined);
+              setSize(1);
+            }}
             showAllOption={true}
           />
         </div>

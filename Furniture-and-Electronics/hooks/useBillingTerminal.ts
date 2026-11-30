@@ -415,16 +415,13 @@ export function useBillingTerminal() {
       setError("Customer Name is required to generate an invoice.");
       return;
     }
-    if (phone.trim() === "") {
-      setError("Customer Phone number is required to generate an invoice.");
-      return;
-    }
-    if (phone.trim().length !== 10) {
+    if (phone.trim() !== "" && phone.trim().length !== 10) {
       setError("Customer Phone number must be exactly 10 digits");
       return;
     }
     for (const item of cart) {
-      if (item.product.productType !== "quantity" && !item.isExisting) {
+      const isFurniture = item.product.department === "FURNITURE";
+      if (!isFurniture && item.product.productType !== "quantity" && !item.isExisting) {
         const hasUnit = Boolean(item.selectedUnitId);
         const hasCustomSerial = Boolean(item.customSerialNumber && item.customSerialNumber.trim());
         if (!hasUnit && !hasCustomSerial) {

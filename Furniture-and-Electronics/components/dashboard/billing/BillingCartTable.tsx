@@ -218,7 +218,7 @@ export default function BillingCartTable({
 
                   {/* Unit / Qty / Serial No. Selection */}
                   <td className="px-4 py-3 whitespace-nowrap">
-                    {item.product.productType !== "quantity" ? (
+                    {!isFurniture && item.product.productType !== "quantity" ? (
                       item.isExisting ? (
                         <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-gray-100 text-gray-800 border border-gray-200">
                           SN: {item.productUnit?.imeiNumber || item.selectedUnitId || "Assigned"}

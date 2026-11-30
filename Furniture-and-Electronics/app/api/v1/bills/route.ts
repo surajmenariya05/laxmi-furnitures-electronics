@@ -119,8 +119,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Customer name is required" }, { status: 400 });
     }
 
-    if (!customerPhone || customerPhone.trim() === "" || customerPhone.trim().length !== 10) {
-      return NextResponse.json({ error: "Valid 10-digit customer phone number is required" }, { status: 400 });
+    const trimmedPhone = customerPhone ? String(customerPhone).trim() : "";
+    if (trimmedPhone && trimmedPhone.length !== 10) {
+      return NextResponse.json({ error: "Customer phone number must be 10 digits" }, { status: 400 });
     }
 
     if (!paymentMode) {
@@ -145,9 +146,9 @@ export async function POST(req: Request) {
 
       // 1. Create or Find Customer
       let customerId: number | null = null;
-      if (customerPhone) {
+      if (trimmedPhone) {
         let customer = await tx.customer.findFirst({
-          where: { phone: customerPhone },
+          where: { phone: trimmedPhone },
         });
 
         if (!customer) {
@@ -155,7 +156,7 @@ export async function POST(req: Request) {
             data: {
               name: customerName || null,
               address: customerAddress || null,
-              phone: customerPhone,
+              phone: trimmedPhone,
             },
           });
         } else if ((customerName && customer.name !== customerName) || (customerAddress && customer.address !== customerAddress)) {
@@ -167,6 +168,15 @@ export async function POST(req: Request) {
             },
           });
         }
+        customerId = customer.id;
+      } else {
+        const customer = await tx.customer.create({
+          data: {
+            name: customerName || null,
+            address: customerAddress || null,
+            phone: null,
+          },
+        });
         customerId = customer.id;
       }
 

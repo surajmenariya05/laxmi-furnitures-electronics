@@ -63,12 +63,12 @@ export default function BillingCustomerPaymentForm({
         {/* Customer Phone */}
         <div>
           <label className="block text-sm font-bold text-gray-700">
-            Customer Phone (10 digits) <span className="text-red-500">*</span>
+            Customer Phone (10 digits)
           </label>
           <div className="relative mt-1">
             <input
               type="text"
-              placeholder="e.g. 9876543210"
+              placeholder="Optional (e.g. 9876543210)"
               maxLength={10}
               className={`block w-full border-2 rounded-lg py-2 px-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-blue-100 ${
                 phone && phone.length !== 10
@@ -85,15 +85,11 @@ export default function BillingCustomerPaymentForm({
               </span>
             )}
           </div>
-          {phone.trim() === "" ? (
-            <span className="text-[10px] text-red-500 font-bold mt-1 block">
-              Phone number is required
-            </span>
-          ) : phone.length !== 10 ? (
+          {phone.trim() !== "" && phone.trim().length !== 10 && (
             <span className="text-[10px] text-amber-600 font-bold mt-1 block">
               Phone must be exactly 10 digits
             </span>
-          ) : null}
+          )}
         </div>
 
         {/* Customer Name */}

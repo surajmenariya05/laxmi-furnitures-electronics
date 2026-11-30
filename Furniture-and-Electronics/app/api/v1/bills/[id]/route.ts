@@ -93,8 +93,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       return NextResponse.json({ error: "Customer name is required" }, { status: 400 });
     }
 
-    if (!customerPhone || customerPhone.trim().length !== 10) {
-      return NextResponse.json({ error: "Valid 10-digit customer phone number is required" }, { status: 400 });
+    if (customerPhone && customerPhone.trim() !== "" && customerPhone.trim().length !== 10) {
+      return NextResponse.json({ error: "Customer phone number must be 10 digits" }, { status: 400 });
     }
 
     if (!paymentMode) {
@@ -135,18 +135,20 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
             where: { id: customerId },
             data: {
               name: trimmedName,
-              phone: trimmedPhone,
+              phone: trimmedPhone || null,
               address: trimmedAddress,
             },
           });
         }
       } else {
-        let customer = await tx.customer.findFirst({ where: { phone: trimmedPhone } });
+        let customer = trimmedPhone
+          ? await tx.customer.findFirst({ where: { phone: trimmedPhone } })
+          : null;
         if (!customer) {
           customer = await tx.customer.create({
             data: {
               name: trimmedName,
-              phone: trimmedPhone,
+              phone: trimmedPhone || null,
               address: trimmedAddress,
             },
           });

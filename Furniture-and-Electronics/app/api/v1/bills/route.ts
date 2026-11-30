@@ -170,25 +170,17 @@ export async function POST(req: Request) {
         customerId = customer.id;
       }
 
-      // 2. Generate Sequential Bill Number
-      const lastStandardBill = await tx.bill.findFirst({
-        where: {
-          NOT: {
-            billNumber: { startsWith: "QS-" }
-          }
-        },
-        orderBy: { id: 'desc' }
-      });
-      
-      let nextBillNo = "1";
-      if (lastStandardBill) {
-        const lastNo = parseInt(lastStandardBill.billNumber, 10);
-        if (!isNaN(lastNo)) {
-          nextBillNo = (lastNo + 1).toString();
-        } else {
-          const count = await tx.bill.count({ where: { NOT: { billNumber: { startsWith: "QS-" } } } });
-          nextBillNo = (count + 1).toString();
-        }
+      // 2. Generate Collision-Proof Sequential POS Bill Number (numeric only, ignoring FURN-/ELEC-/QS-)
+      const maxResult = await tx.$queryRaw<{ max_no: number }[]>`
+        SELECT COALESCE(MAX(bill_number::int), 0) AS max_no
+        FROM bills
+        WHERE bill_number ~ '^[0-9]+$'
+      `;
+      let nextNum = Number(maxResult[0]?.max_no || 0) + 1;
+      let nextBillNo = String(nextNum);
+      while (await tx.bill.findUnique({ where: { billNumber: nextBillNo }, select: { id: true } })) {
+        nextNum++;
+        nextBillNo = String(nextNum);
       }
 
       // 3. Process Cart Items and calculate totals

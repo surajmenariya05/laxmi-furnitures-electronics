@@ -50,11 +50,13 @@ jest.mock("../lib/prisma", () => ({
   },
 }));
 
-import { prisma as mockPrisma } from "../lib/prisma";
+import { prisma } from "../lib/prisma";
 import { POST as createBookingPOST } from "../app/api/v1/bookings/route";
 import { GET as getDuePaymentsGET } from "../app/api/v1/due-payments/route";
 import { POST as voidBillPOST } from "../app/api/v1/bills/[id]/void/route";
 import { GET as getBookingHistoryGET } from "../app/api/v1/bookings/history/route";
+
+const mockPrisma = prisma as any;
 
 describe("Booking duplicate guard & voided bill due fixes", () => {
   beforeEach(() => {

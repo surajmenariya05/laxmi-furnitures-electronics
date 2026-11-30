@@ -56,13 +56,14 @@ export async function GET(
       return NextResponse.json({ error: "Booking not found" }, { status: 404 });
     }
 
-    // Self-healing synchronization for booking remainingBalance
-    const billsDue = (booking.bills || []).reduce((sum, bill) => sum + Number(bill.dueAmount || 0), 0);
+    // Self-healing synchronization for booking remainingBalance (excluding voided bills)
+    const activeBills = (booking.bills || []).filter((bill) => bill.status !== "voided");
+    const billsDue = activeBills.reduce((sum, bill) => sum + Number(bill.dueAmount || 0), 0);
     const unbilledDue = (booking.bookingItems || [])
       .filter((i) => !i.isBilled)
       .reduce((sum, i) => sum + Number(i.lineTotal || 0), 0);
     const trueRemaining =
-      booking.bills && booking.bills.length > 0 ? billsDue + unbilledDue : Number(booking.remainingBalance);
+      activeBills.length > 0 ? billsDue + unbilledDue : Number(booking.remainingBalance);
 
     if (Number(booking.remainingBalance) !== trueRemaining) {
       prisma.booking
@@ -139,8 +140,9 @@ export async function DELETE(
     await prisma.$transaction(
       async (tx) => {
         // Step A: Stock Restoration & Serialized Unit Reset
-        // Stock must ONLY be restored for items that were actually billed in linked bills
+        // Stock must ONLY be restored for active (non-voided) linked bills
         for (const bill of booking.bills) {
+          if (bill.status === "voided") continue;
           for (const bItem of bill.billItems) {
             // Revert serialized product unit if any
             if (bItem.productUnitId) {

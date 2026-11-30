@@ -1,6 +1,8 @@
 import { CreateBookingPayload, BookingResponse } from "@/types/booking";
 
-export async function createBooking(data: CreateBookingPayload): Promise<BookingResponse> {
+export async function createBooking(
+  data: CreateBookingPayload & { confirmDuplicate?: boolean }
+): Promise<BookingResponse> {
   const res = await fetch("/api/v1/bookings", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -9,7 +11,11 @@ export async function createBooking(data: CreateBookingPayload): Promise<Booking
   if (!res.ok) {
     const error = await res.json().catch(() => ({}));
     const message = error.error || error.message || `Server error (${res.status})`;
-    throw new Error(message);
+    const err: any = new Error(message);
+    err.status = res.status;
+    err.code = error.code;
+    err.existingBookingNumber = error.existingBookingNumber;
+    throw err;
   }
   return res.json();
 }

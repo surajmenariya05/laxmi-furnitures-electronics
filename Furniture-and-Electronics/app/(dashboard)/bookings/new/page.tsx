@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FaArrowLeft } from "react-icons/fa";
@@ -32,6 +32,7 @@ export default function NewBookingPage() {
   const [advancePaid, setAdvancePaid] = useState<number>(0);
   const [discount, setDiscount] = useState<number>(0);
   const [submitting, setSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   const handleFormFieldChange = (field: keyof typeof formData, value: string) => {
@@ -96,6 +97,7 @@ export default function NewBookingPage() {
   );
 
   const handleSubmit = async () => {
+    if (submitLockRef.current) return;
     setErrorMessage("");
 
     if (!formData.customerName.trim()) {
@@ -115,10 +117,10 @@ export default function NewBookingPage() {
       return;
     }
 
+    submitLockRef.current = true;
     setSubmitting(true);
     try {
-      // 1. Create Master Booking first to get the official booking number (e.g. ADB-2026-0005)
-      const createdBooking = await createBooking({
+      const bookingPayload = {
         customerName: formData.customerName,
         customerPhone: formData.customerPhone,
         customerAddress: formData.customerAddress,
@@ -140,7 +142,28 @@ export default function NewBookingPage() {
             customisations: i.customisations?.trim() || undefined,
           };
         }),
-      });
+      };
+
+      // 1. Create Master Booking first to get the official booking number (e.g. ADB-2026-0005)
+      let createdBooking;
+      try {
+        createdBooking = await createBooking(bookingPayload);
+      } catch (firstErr: any) {
+        if (firstErr?.status === 409 && firstErr?.code === "RECENT_BOOKING_EXISTS") {
+          const ok = window.confirm(
+            `Booking #${firstErr.existingBookingNumber} was just created for this customer.\n\nDo you still want to create another booking?`
+          );
+          if (!ok) {
+            return;
+          }
+          createdBooking = await createBooking({
+            ...bookingPayload,
+            confirmDuplicate: true,
+          });
+        } else {
+          throw firstErr;
+        }
+      }
 
       // 2. Upload attached design photos under the official booking number folder (e.g. bookings/ADB-2026-0005/)
       const uploadedDesignUrls: string[] = [];
@@ -193,11 +216,12 @@ export default function NewBookingPage() {
         });
       }
 
-      router.push("/bookings");
+      router.replace("/bookings");
     } catch (err: any) {
       console.error("Booking error:", err);
       setErrorMessage(err.message || "Failed to create advance booking.");
     } finally {
+      submitLockRef.current = false;
       setSubmitting(false);
     }
   };

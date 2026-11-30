@@ -38,11 +38,10 @@ export async function POST(
 
     const now = new Date();
 
-    // Compute live remaining dues accurately from all linked bills & unbilled items
-    const totalBillsDue = (booking.bills || []).reduce(
-      (sum, b) => sum + Number(b.dueAmount || 0),
-      0
-    );
+    // Compute live remaining dues accurately from all active (non-voided) bills & unbilled items
+    const totalBillsDue = (booking.bills || [])
+      .filter((b) => b.status !== "voided")
+      .reduce((sum, b) => sum + Number(b.dueAmount || 0), 0);
     const unbilledItemsDue = (booking.bookingItems || [])
       .filter((i) => !i.isBilled)
       .reduce((sum, i) => sum + Number(i.lineTotal || 0), 0);

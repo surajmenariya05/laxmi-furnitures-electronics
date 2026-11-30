@@ -19,6 +19,7 @@ export async function GET(req: Request) {
     const department = searchParams.get("department");
 
     const whereClause: any = {
+      status: { not: "voided" },
       dueAmount: { gt: 0 },
       isSettled: false,
       paymentStatus: { in: ["PARTIAL", "UNPAID"] },

@@ -67,11 +67,13 @@ export async function GET(req: Request) {
           orderBy: { scheduledDate: "asc" },
         },
         bills: {
+          where: { status: { not: "voided" } },
           select: {
             id: true,
             billNumber: true,
             department: true,
             billType: true,
+            status: true,
             totalAmount: true,
             paidAmount: true,
             dueAmount: true,
@@ -114,6 +116,7 @@ export async function POST(req: Request) {
       notes,
       designPhotos,
       items,
+      confirmDuplicate = false,
     } = body;
 
     if (!expectedDeliveryDate) {
@@ -122,6 +125,32 @@ export async function POST(req: Request) {
 
     if (!items || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: "At least one item must be added to the booking" }, { status: 400 });
+    }
+
+    // Recent-booking duplicate guard (3-minute window for same customer phone)
+    const trimmedPhone = customerPhone ? String(customerPhone).trim() : "";
+    if (trimmedPhone && !confirmDuplicate) {
+      const threeMinutesAgo = new Date(Date.now() - 3 * 60 * 1000);
+      const recentBooking = await prisma.booking.findFirst({
+        where: {
+          createdAt: { gte: threeMinutesAgo },
+          status: { not: "CANCELLED" },
+          customer: { phone: trimmedPhone },
+        },
+        orderBy: { createdAt: "desc" },
+        select: { bookingNumber: true },
+      });
+
+      if (recentBooking) {
+        return NextResponse.json(
+          {
+            code: "RECENT_BOOKING_EXISTS",
+            existingBookingNumber: recentBooking.bookingNumber,
+            error: `Booking #${recentBooking.bookingNumber} was just created for this customer. Confirm if you still want to create another.`,
+          },
+          { status: 409 }
+        );
+      }
     }
 
     // Resolve creator ID before transaction

@@ -44,11 +44,39 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     // Process reversion in transaction
     const updatedBill = await prisma.$transaction(async (tx) => {
-      // 1. Update bill status
+      // 1. Update bill status and clear dueAmount so voided bills never count as pending
       const updated = await tx.bill.update({
         where: { id: billId },
-        data: { status: "voided" },
+        data: {
+          status: "voided",
+          dueAmount: 0,
+          isSettled: true,
+        },
       });
+
+      // 2. If linked to an Advance Booking, recalculate booking remainingBalance excluding voided bills
+      if (bill.bookingId) {
+        const booking = await tx.booking.findUnique({
+          where: { id: bill.bookingId },
+          include: {
+            bills: { where: { status: { not: "voided" } } },
+            bookingItems: true,
+          },
+        });
+        if (booking) {
+          const activeBillsDue = (booking.bills || []).reduce(
+            (sum, b) => sum + Number(b.dueAmount || 0),
+            0
+          );
+          const unbilledDue = (booking.bookingItems || [])
+            .filter((i) => !i.isBilled)
+            .reduce((sum, i) => sum + Number(i.lineTotal || 0), 0);
+          await tx.booking.update({
+            where: { id: booking.id },
+            data: { remainingBalance: activeBillsDue + unbilledDue },
+          });
+        }
+      }
 
       // 2. Revert inventory increments
       for (const item of bill.billItems) {

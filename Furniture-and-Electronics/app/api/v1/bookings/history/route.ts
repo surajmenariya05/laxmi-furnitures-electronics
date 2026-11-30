@@ -57,11 +57,13 @@ export async function GET(req: Request) {
             },
           },
           bills: {
+            where: { status: { not: "voided" } },
             select: {
               id: true,
               billNumber: true,
               department: true,
               billType: true,
+              status: true,
               totalAmount: true,
               paidAmount: true,
               dueAmount: true,
@@ -98,12 +100,13 @@ export async function GET(req: Request) {
 
     // Self-healing synchronization for completed/historical bookings where remainingBalance drifted
     const sanitizedBookings = bookings.map((b) => {
-      const billsDue = (b.bills || []).reduce((sum, bill) => sum + Number(bill.dueAmount || 0), 0);
+      const activeBills = (b.bills || []).filter((bill) => bill.status !== "voided");
+      const billsDue = activeBills.reduce((sum, bill) => sum + Number(bill.dueAmount || 0), 0);
       const unbilledDue = (b.bookingItems || [])
         .filter((i) => !i.isBilled)
         .reduce((sum, i) => sum + Number(i.lineTotal || 0), 0);
       const liveRemaining =
-        b.bills && b.bills.length > 0 ? billsDue + unbilledDue : Number(b.remainingBalance);
+        activeBills.length > 0 ? billsDue + unbilledDue : Number(b.remainingBalance);
 
       if (Number(b.remainingBalance) !== liveRemaining) {
         // Fire-and-forget sync to repair database row

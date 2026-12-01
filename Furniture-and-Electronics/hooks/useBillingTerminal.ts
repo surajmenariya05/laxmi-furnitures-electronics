@@ -472,7 +472,7 @@ export function useBillingTerminal() {
   };
 
   const confirmUpdateBill = async () => {
-    if (!editingBill) return;
+    if (!editingBill || isSaving) return;
     setIsSaving(true);
     setError("");
 
@@ -499,15 +499,16 @@ export function useBillingTerminal() {
         };
       });
 
+      const parsedPaid = paidAmount === "" ? totalAmount : parseFloat(paidAmount);
       const billData: any = {
         customerName: customerName.trim(),
         customerAddress: customerAddress.trim(),
         customerPhone: phone.trim(),
         paymentMode,
         discount: discountVal,
-        sgstPercent: parseFloat(sgstPercent || "0"),
-        cgstPercent: parseFloat(cgstPercent || "0"),
-        paidAmount: paidAmount === "" ? totalAmount : parseFloat(paidAmount),
+        sgstPercent: parseFloat(sgstPercent || "0") || 0,
+        cgstPercent: parseFloat(cgstPercent || "0") || 0,
+        paidAmount: Number.isFinite(parsedPaid) ? parsedPaid : totalAmount,
         items: itemsPayload,
       };
 
@@ -515,7 +516,6 @@ export function useBillingTerminal() {
       const updatedBill = res.bill;
       await mutate(() => true);
       setShowEditSummaryModal(false);
-      setEditingBill(null);
 
       if (billData.customerPhone) {
         try {
@@ -548,8 +548,10 @@ export function useBillingTerminal() {
       if (typeof window !== "undefined") {
         sessionStorage.setItem("billingHistoryToast", toastMessage);
       }
+      setEditingBill(null);
       router.push("/billing/history");
     } catch (err: any) {
+      setShowEditSummaryModal(false);
       setError(err.message || "Failed to update invoice");
       showToast(err.message || "Failed to update invoice", "error");
     } finally {

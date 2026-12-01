@@ -235,9 +235,10 @@ function BillingTerminal() {
         previousTotal={Number(b.editingBill?.totalAmount || 0)}
         newTotal={b.totalAmount}
         previousPaid={Number(b.editingBill?.paidAmount || 0)}
-        requestedPaid={
-          b.paidAmount === "" ? b.totalAmount : parseFloat(b.paidAmount || "0")
-        }
+        requestedPaid={(() => {
+          const parsed = b.paidAmount === "" ? b.totalAmount : parseFloat(b.paidAmount || "0");
+          return Number.isFinite(parsed) ? parsed : b.totalAmount;
+        })()}
         addedItems={b.cart
           .filter((i) => !i.isExisting)
           .map((i) => ({

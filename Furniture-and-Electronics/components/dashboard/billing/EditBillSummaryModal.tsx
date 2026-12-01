@@ -51,9 +51,14 @@ export default function EditBillSummaryModal({
 
   if (!isOpen) return null;
 
-  const totalDiff = newTotal - previousTotal;
-  const refundedDiff = Math.max(0, requestedPaid - newTotal);
-  const finalDue = Math.max(0, newTotal - Math.min(requestedPaid, newTotal));
+  const safePreviousTotal = Number.isFinite(previousTotal) ? previousTotal : 0;
+  const safeNewTotal = Number.isFinite(newTotal) ? newTotal : 0;
+  const safeRequestedPaid = Number.isFinite(requestedPaid) ? requestedPaid : safeNewTotal;
+  const totalDiff = safeNewTotal - safePreviousTotal;
+  const refundedDiff = Math.max(0, safeRequestedPaid - safeNewTotal);
+  const finalDue = Math.max(0, safeNewTotal - Math.min(safeRequestedPaid, safeNewTotal));
+  const hasItemChanges =
+    addedItems.length > 0 || modifiedItems.length > 0 || removedItems.length > 0;
 
   return (
     <Modal
@@ -87,6 +92,12 @@ export default function EditBillSummaryModal({
       </div>
 
       <div className="p-5 space-y-4 text-sm text-gray-700 max-h-[65vh] overflow-y-auto">
+        {!hasItemChanges && (
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-medium text-slate-700">
+            No item changes — updating bill details or payment only.
+          </div>
+        )}
+
         {addedItems.length > 0 && (
           <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
             <div className="text-xs font-extrabold text-emerald-900 uppercase tracking-wider mb-1.5">
@@ -152,13 +163,13 @@ export default function EditBillSummaryModal({
           <div className="flex justify-between text-gray-600">
             <span>Previous Bill Total</span>
             <span className="font-semibold">
-              ₹{previousTotal.toLocaleString("en-IN")}
+              ₹{safePreviousTotal.toLocaleString("en-IN")}
             </span>
           </div>
           <div className="flex justify-between text-gray-900 text-sm font-extrabold border-t border-gray-200 pt-2">
             <span>New Bill Total</span>
             <span>
-              ₹{newTotal.toLocaleString("en-IN")}{" "}
+              ₹{safeNewTotal.toLocaleString("en-IN")}{" "}
               {totalDiff !== 0 && (
                 <span
                   className={`text-xs ml-1 ${

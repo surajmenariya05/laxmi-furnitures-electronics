@@ -5,7 +5,7 @@ import { getBills, getBill } from "@/lib/api/billing";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { useDebounce } from "@/hooks/useDebounce";
-import { FaSpinner } from "react-icons/fa";
+import { FaSpinner, FaCheckCircle } from "react-icons/fa";
 import useSWRInfinite from "swr/infinite";
 import BillingHistoryLoading from "./loading";
 import { Modal } from "@/components/ui/modal";
@@ -55,6 +55,27 @@ export default function BillingHistoryPage() {
   const [editData, setEditData] = useState({ name: "", phone: "", address: "" });
   const [savingCustomer, setSavingCustomer] = useState(false);
   const [selectedBill, setSelectedBill] = useState<BillingHistoryItem | null>(null);
+  const [toast, setToast] = useState<{ text: string; type: "success" | "error" } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const pendingToast = sessionStorage.getItem("billingHistoryToast");
+    if (!pendingToast) return;
+
+    let hideTimer: ReturnType<typeof setTimeout> | undefined;
+    const showTimer = setTimeout(() => {
+      sessionStorage.removeItem("billingHistoryToast");
+      setToast({ text: pendingToast, type: "success" });
+      hideTimer = setTimeout(() => {
+        setToast(null);
+      }, 4000);
+    }, 1000);
+
+    return () => {
+      clearTimeout(showTimer);
+      if (hideTimer) clearTimeout(hideTimer);
+    };
+  }, []);
 
   const observer = useRef<IntersectionObserver | null>(null);
   const lastElementRef = useCallback(
@@ -319,6 +340,23 @@ export default function BillingHistoryPage() {
           </div>
         </form>
       </Modal>
+
+      {toast && (
+        <div
+          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs font-bold transition-all ${
+            toast.type === "error"
+              ? "bg-rose-50 text-rose-900 border-rose-200"
+              : "bg-emerald-50 text-emerald-900 border-emerald-200"
+          }`}
+        >
+          <FaCheckCircle
+            className={`w-4 h-4 shrink-0 ${
+              toast.type === "error" ? "text-rose-600" : "text-emerald-600"
+            }`}
+          />
+          <span>{toast.text}</span>
+        </div>
+      )}
     </div>
   );
 }

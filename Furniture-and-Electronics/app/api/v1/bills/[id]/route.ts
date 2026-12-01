@@ -198,8 +198,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 
         if (item.billItemId && existingItemsMap.has(Number(item.billItemId))) {
           const oldBi = existingItemsMap.get(Number(item.billItemId))!;
-          // Handle quantity delta for quantity-based products
-          if (product.productType === "quantity") {
+          // Handle quantity delta for non-serialized / furniture products
+          if (product.department === "FURNITURE" || product.productType === "quantity") {
             const deltaQty = qty - oldBi.quantity;
             if (deltaQty > 0) {
               if (product.quantityInStock < deltaQty) {
@@ -249,7 +249,13 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
           }
         } else {
           // New item added during edit
-          if (product.productType !== "quantity") {
+          const hasSerialInput = Boolean(
+            item.productUnitId || (item.serialNumber && String(item.serialNumber).trim())
+          );
+          if (
+            product.department !== "FURNITURE" &&
+            (product.productType !== "quantity" || hasSerialInput)
+          ) {
             let unitId: number;
 
             if (item.productUnitId) {
@@ -349,6 +355,52 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
                 billId: existingBill.id,
               },
             });
+          }
+        }
+      }
+
+      // 2b. Delete any old BillItems removed from the cart and restore their stock
+      const incomingBillItemIds = new Set(
+        items
+          .map((i: any) => (i.billItemId !== undefined ? Number(i.billItemId) : NaN))
+          .filter((id: number) => !isNaN(id))
+      );
+
+      for (const oldBi of existingBill.billItems) {
+        if (!incomingBillItemIds.has(oldBi.id)) {
+          if (oldBi.productUnitId) {
+            await tx.productUnit.update({
+              where: { id: oldBi.productUnitId },
+              data: { status: "in_stock", soldAt: null },
+            });
+            await tx.product.update({
+              where: { id: oldBi.productId },
+              data: { quantityInStock: { increment: 1 } },
+            });
+          } else {
+            await tx.product.update({
+              where: { id: oldBi.productId },
+              data: { quantityInStock: { increment: oldBi.quantity } },
+            });
+          }
+
+          await tx.billItem.delete({
+            where: { id: oldBi.id },
+          });
+
+          if (existingBill.bookingId) {
+            const matchingBookingItem = await tx.bookingItem.findFirst({
+              where: {
+                bookingId: existingBill.bookingId,
+                billId: existingBill.id,
+                productId: oldBi.productId,
+              },
+            });
+            if (matchingBookingItem) {
+              await tx.bookingItem.delete({
+                where: { id: matchingBookingItem.id },
+              });
+            }
           }
         }
       }

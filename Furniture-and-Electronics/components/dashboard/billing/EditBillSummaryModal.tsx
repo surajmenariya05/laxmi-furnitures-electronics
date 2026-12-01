@@ -13,6 +13,7 @@ interface EditBillSummaryModalProps {
   requestedPaid: number;
   addedItems: Array<{ name: string; quantity: number; lineTotal: number }>;
   modifiedItems: Array<{ name: string; quantity: number; lineTotal: number }>;
+  removedItems?: Array<{ name: string; quantity: number; lineTotal: number }>;
   hasCustomerPhone: boolean;
   isSubmitting: boolean;
   onConfirm: () => void;
@@ -27,6 +28,7 @@ export default function EditBillSummaryModal({
   requestedPaid,
   addedItems,
   modifiedItems,
+  removedItems = [],
   hasCustomerPhone,
   isSubmitting,
   onConfirm,
@@ -118,6 +120,26 @@ export default function EditBillSummaryModal({
                   </span>
                   <span className="font-bold">
                     ₹{item.lineTotal.toLocaleString("en-IN")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {removedItems.length > 0 && (
+          <div className="bg-rose-50 border border-rose-200 rounded-xl p-3">
+            <div className="text-xs font-extrabold text-rose-900 uppercase tracking-wider mb-1.5">
+              - Removed Items (Stock Will Be Restored)
+            </div>
+            <ul className="space-y-1 text-xs text-rose-900">
+              {removedItems.map((item, idx) => (
+                <li key={idx} className="flex justify-between font-medium">
+                  <span>
+                    {item.name} × {item.quantity}
+                  </span>
+                  <span className="font-bold">
+                    -₹{item.lineTotal.toLocaleString("en-IN")}
                   </span>
                 </li>
               ))}

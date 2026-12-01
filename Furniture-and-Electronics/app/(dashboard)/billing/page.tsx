@@ -8,7 +8,6 @@ import ProductSearchBar from "@/components/dashboard/billing/ProductSearchBar";
 import BillingCartTable from "@/components/dashboard/billing/BillingCartTable";
 import BillingCustomerPaymentForm from "@/components/dashboard/billing/BillingCustomerPaymentForm";
 import BillingModals from "@/components/dashboard/billing/BillingModals";
-import RemoveItemConfirmModal from "@/components/dashboard/billing/RemoveItemConfirmModal";
 import EditBillSummaryModal from "@/components/dashboard/billing/EditBillSummaryModal";
 import BanterLoader from "@/components/ui/BanterLoader";
 
@@ -230,17 +229,6 @@ function BillingTerminal() {
         setShowUpiModal={b.setShowUpiModal}
       />
 
-      <RemoveItemConfirmModal
-        isOpen={Boolean(b.itemPendingRemoval)}
-        itemName={b.itemPendingRemoval?.product?.name || "Product"}
-        quantity={b.itemPendingRemoval?.quantity || 1}
-        serialNumber={b.itemPendingRemoval?.productUnit?.imeiNumber || null}
-        isBookingLinked={Boolean(b.editingBill?.bookingId)}
-        isSubmitting={b.isRemovingItem}
-        onConfirm={b.confirmRemoveExistingItem}
-        onCancel={() => b.setItemPendingRemoval(null)}
-      />
-
       <EditBillSummaryModal
         isOpen={b.showEditSummaryModal && Boolean(b.editingBill)}
         billNumber={b.editingBill?.billNumber || ""}
@@ -268,6 +256,19 @@ function BillingTerminal() {
             name: i.product.name,
             quantity: i.quantity,
             lineTotal: b.getItemEffectivePrice(i) * i.quantity,
+          }))}
+        removedItems={(b.editingBill?.billItems || [])
+          .filter(
+            (bi: any) =>
+              !b.cart.some((c) => c.isExisting && c.billItemId === bi.id)
+          )
+          .map((bi: any) => ({
+            name: bi.product?.name || "Product",
+            quantity: Number(bi.quantity || 1),
+            lineTotal: Number(
+              bi.totalPrice ??
+                Number(bi.unitPrice || 0) * Number(bi.quantity || 1)
+            ),
           }))}
         hasCustomerPhone={Boolean(b.phone.trim())}
         isSubmitting={b.isSaving}

@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { getProducts } from "@/lib/api/inventory";
-import { searchCustomer, createBill, getBill, updateBill, removeBillItem } from "@/lib/api/billing";
+import { searchCustomer, createBill, getBill, updateBill } from "@/lib/api/billing";
 import { mutate } from "swr";
 import { useReactToPrint } from "react-to-print";
 
@@ -77,8 +77,6 @@ export function useBillingTerminal() {
   // Edit Bill Mode State
   const [editingBill, setEditingBill] = useState<any>(null);
   const [isLoadingEditBill, setIsLoadingEditBill] = useState(false);
-  const [itemPendingRemoval, setItemPendingRemoval] = useState<any>(null);
-  const [isRemovingItem, setIsRemovingItem] = useState(false);
   const [showEditSummaryModal, setShowEditSummaryModal] = useState(false);
   const [toast, setToast] = useState<BillingToast | null>(null);
 
@@ -325,45 +323,14 @@ export function useBillingTerminal() {
     const targetItem = cart.find((item) => item.cartItemId === cartItemId);
     if (!targetItem) return;
 
-    if (editingBill && targetItem.isExisting) {
-      if (cart.length <= 1) {
-        setError(
-          "Cannot remove the last item from an existing bill. Use Void Bill in Billing History instead."
-        );
-        showToast("A bill must contain at least one item.", "error");
-        return;
-      }
-      setItemPendingRemoval(targetItem);
+    if (editingBill && cart.length <= 1) {
+      setError("Add a new item first before removing the last item.");
+      showToast("Add a new item first before removing the last item.", "error");
       return;
     }
 
-    setCart(cart.filter((item) => item.cartItemId !== cartItemId));
-  };
-
-  const confirmRemoveExistingItem = async () => {
-    if (!editingBill || !itemPendingRemoval) return;
-    setIsRemovingItem(true);
     setError("");
-    try {
-      const res = await removeBillItem(editingBill.id, itemPendingRemoval.billItemId);
-      setCart((prev) => prev.filter((item) => item.cartItemId !== itemPendingRemoval.cartItemId));
-      if (res.bill) {
-        setEditingBill(res.bill);
-        setPaidAmount(String(Number(res.bill.paidAmount ?? 0)));
-      }
-      await mutate(() => true);
-      const refundNote = res.refundedAmount > 0 ? ` Refund marked: ₹${res.refundedAmount}.` : "";
-      showToast(
-        `Stock restored for ${res.restoredProductName} (+${res.restoredQuantity}). Bill updated.${refundNote}`,
-        "success"
-      );
-      setItemPendingRemoval(null);
-    } catch (err: any) {
-      setError(err.message || "Failed to remove item and restore stock");
-      showToast(err.message || "Failed to remove item", "error");
-    } finally {
-      setIsRemovingItem(false);
-    }
+    setCart(cart.filter((item) => item.cartItemId !== cartItemId));
   };
 
   const updateQuantity = (cartItemId: string, qty: number) => {
@@ -447,11 +414,11 @@ export function useBillingTerminal() {
             item.configuredPrice !== undefined ? Number(item.configuredPrice) : undefined,
           unitPrice: effectivePrice,
           productUnitId:
-            item.product.productType !== "quantity" && item.selectedUnitId
+            item.product.department !== "FURNITURE" && item.selectedUnitId
               ? parseInt(item.selectedUnitId)
               : undefined,
           serialNumber:
-            item.product.productType !== "quantity" &&
+            item.product.department !== "FURNITURE" &&
             !item.selectedUnitId &&
             item.customSerialNumber?.trim()
               ? item.customSerialNumber.trim()
@@ -520,11 +487,11 @@ export function useBillingTerminal() {
             item.configuredPrice !== undefined ? Number(item.configuredPrice) : undefined,
           unitPrice: effectivePrice,
           productUnitId:
-            item.product.productType !== "quantity" && item.selectedUnitId
+            item.product.department !== "FURNITURE" && item.selectedUnitId
               ? parseInt(item.selectedUnitId)
               : undefined,
           serialNumber:
-            item.product.productType !== "quantity" &&
+            item.product.department !== "FURNITURE" &&
             !item.selectedUnitId &&
             item.customSerialNumber?.trim()
               ? item.customSerialNumber.trim()
@@ -548,9 +515,7 @@ export function useBillingTerminal() {
       const updatedBill = res.bill;
       await mutate(() => true);
       setShowEditSummaryModal(false);
-      setEditingBill(updatedBill);
-      setCreatedBill(updatedBill);
-      setShowPrintModal(true);
+      setEditingBill(null);
 
       if (billData.customerPhone) {
         try {
@@ -579,10 +544,11 @@ export function useBillingTerminal() {
       }
 
       const refundNote = res.refundedAmount > 0 ? ` (Refund marked: ₹${res.refundedAmount})` : "";
-      showToast(
-        `Bill #${updatedBill.billNumber} updated successfully${refundNote}${billData.customerPhone ? " & sent to WhatsApp!" : "!"}`,
-        "success"
-      );
+      const toastMessage = `Bill #${updatedBill.billNumber} updated successfully${refundNote}${billData.customerPhone ? " & sent to WhatsApp!" : "!"}`;
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("billingHistoryToast", toastMessage);
+      }
+      router.push("/billing/history");
     } catch (err: any) {
       setError(err.message || "Failed to update invoice");
       showToast(err.message || "Failed to update invoice", "error");
@@ -677,10 +643,6 @@ export function useBillingTerminal() {
     // Modals & Edit mode
     editingBill,
     isLoadingEditBill,
-    itemPendingRemoval,
-    setItemPendingRemoval,
-    isRemovingItem,
-    confirmRemoveExistingItem,
     showEditSummaryModal,
     setShowEditSummaryModal,
     createdBill,

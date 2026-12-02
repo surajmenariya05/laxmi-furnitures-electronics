@@ -89,22 +89,9 @@ async function updateSettings(id, data) {
   await pool.query(query, values);
 }
 
-async function logAuditEvent(billId, billNumber, event, details) {
-  try {
-    await ensureTableExists();
-    await pool.query(`
-      INSERT INTO public."whatsapp_audit_logs" (bill_id, bill_number, event, details)
-      VALUES ($1, $2, $3, $4)
-    `, [billId, billNumber, event, details]);
-  } catch (err) {
-    console.error('Failed to write audit event:', err.message);
-  }
-}
-
 module.exports = {
   pool,
   getSettings,
   updateSettings,
-  logAuditEvent,
 };
 

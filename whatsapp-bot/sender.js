@@ -1,6 +1,4 @@
-const fs = require('fs');
-const path = require('path');
-const { getGlobalSocket } = require('./whatsapp');
+const { getGlobalSocket, isWhatsappReady } = require('./whatsapp');
 const { enqueueWhatsappMessage } = require('./queue');
 
 /**
@@ -36,13 +34,6 @@ async function resolvePdfBuffer(pdfPath, pdfBase64) {
     return Buffer.from(arr);
   }
 
-  if (pdfPath) {
-    const fullPath = path.resolve(pdfPath);
-    if (fs.existsSync(fullPath)) {
-      return fs.readFileSync(fullPath);
-    }
-  }
-
   return null;
 }
 
@@ -51,7 +42,7 @@ async function resolvePdfBuffer(pdfPath, pdfBase64) {
  */
 async function dispatchMessage({ phone, text, pdfUrl, pdfFilename, pdfBase64 }) {
   const socket = getGlobalSocket();
-  if (!socket) {
+  if (!socket || !isWhatsappReady()) {
     throw new Error('WhatsApp daemon is not connected. Call POST /connect to link a device.');
   }
 

@@ -2,12 +2,48 @@ const { logger, MAX_RECONNECT_ATTEMPTS } = require('./config');
 const { getSettings, updateSettings } = require('./db');
 const { usePostgresAuthState, clearPostgresSession } = require('./pg-auth');
 
+const WA_VERSION_TTL_MS = 6 * 60 * 60 * 1000; // Refresh cached WA Web version every 6 hours
+
 let globalSocket = null;
+let isSocketOpen = false;
 let isInitializing = false;
-let cachedWaVersion = null;
+let cachedWaVersion = null; // { version: number[], fetchedAt: number } | null
 let globalConnectionTimeout = null;
 let reconnectTimer = null;
 let reconnectAttempts = 0;
+
+async function resolveWaVersion(baileys) {
+  const { fetchLatestWaWebVersion, fetchLatestBaileysVersion } = baileys;
+
+  if (cachedWaVersion && Date.now() - cachedWaVersion.fetchedAt < WA_VERSION_TTL_MS) {
+    console.log(`📱 Using cached WhatsApp protocol v${cachedWaVersion.version.join('.')}`);
+    return cachedWaVersion.version;
+  }
+
+  // Tier 1: Live WhatsApp Web sw.js
+  if (typeof fetchLatestWaWebVersion === 'function') {
+    const waWebRes = await fetchLatestWaWebVersion();
+    if (waWebRes?.isLatest && Array.isArray(waWebRes.version)) {
+      cachedWaVersion = { version: waWebRes.version, fetchedAt: Date.now() };
+      console.log(`📱 Fetched live WhatsApp Web protocol v${waWebRes.version.join('.')}`);
+      return waWebRes.version;
+    }
+    console.warn('⚠️ fetchLatestWaWebVersion failed, falling back to Baileys GitHub version:', waWebRes?.error?.message || 'unknown');
+  }
+
+  // Tier 2: Baileys GitHub Defaults/index.ts
+  const baileysRes = await fetchLatestBaileysVersion();
+  if (baileysRes?.isLatest && Array.isArray(baileysRes.version)) {
+    cachedWaVersion = { version: baileysRes.version, fetchedAt: Date.now() };
+    console.log(`📱 Fetched WhatsApp protocol v${baileysRes.version.join('.')}, isLatest: true`);
+    return baileysRes.version;
+  }
+
+  // Tier 3: Bundled fallback (do not cache so next attempt retries online)
+  cachedWaVersion = null;
+  console.warn(`⚠️ Using bundled WhatsApp protocol fallback v${baileysRes.version.join('.')} (not cached)`);
+  return baileysRes.version;
+}
 
 async function initWhatsappSocket() {
   clearTimeout(reconnectTimer);
@@ -24,7 +60,7 @@ async function initWhatsappSocket() {
   try {
     const baileys = await import('@whiskeysockets/baileys');
     const makeWASocket = baileys.default;
-    const { DisconnectReason, fetchLatestBaileysVersion, Browsers } = baileys;
+    const { DisconnectReason, Browsers } = baileys;
 
     const settings = await getSettings();
 
@@ -40,15 +76,7 @@ async function initWhatsappSocket() {
 
     const { state, saveCreds } = await usePostgresAuthState(baileys);
 
-    let versionToUse = cachedWaVersion;
-    if (!versionToUse) {
-      const { version, isLatest } = await fetchLatestBaileysVersion();
-      console.log(`📱 Fetched WhatsApp protocol v${version.join('.')}, isLatest: ${isLatest}`);
-      cachedWaVersion = version;
-      versionToUse = version;
-    } else {
-      console.log(`📱 Using cached WhatsApp protocol v${versionToUse.join('.')}`);
-    }
+    const versionToUse = await resolveWaVersion(baileys);
 
     const sock = makeWASocket({
       version: versionToUse,
@@ -66,9 +94,12 @@ async function initWhatsappSocket() {
     globalConnectionTimeout = setTimeout(async () => {
       if (globalSocket === sock) {
         console.log('⏱️ WhatsApp QR pairing timed out after 90s. Terminating socket...');
-        try { globalSocket.end(undefined); } catch (e) { /* ignore */ }
+        const prev = globalSocket;
         globalSocket = null;
+        isSocketOpen = false;
         reconnectAttempts = 0;
+        cachedWaVersion = null;
+        try { prev.end(undefined); } catch (e) { /* ignore */ }
         await clearPostgresSession();
         await updateSettings(settings.id, { status: 'disconnected', qr_code: null });
       }
@@ -88,7 +119,9 @@ async function initWhatsappSocket() {
       }
 
       if (connection === 'open') {
+        if (globalSocket !== sock) return;
         clearTimeout(globalConnectionTimeout);
+        isSocketOpen = true;
         reconnectAttempts = 0;
         console.log('✅ WhatsApp connected successfully!');
 
@@ -118,10 +151,15 @@ async function initWhatsappSocket() {
         console.log(`❌ WhatsApp disconnected (code: ${statusCode}).`);
 
         if (globalSocket !== sock) {
-          console.log('🛑 Socket was replaced or manually killed.');
-          reconnectAttempts = 0;
-          await updateSettings(settings.id, { status: 'disconnected', qr_code: null });
+          console.log('🛑 Stale/replaced socket closed; ignoring DB update.');
           return;
+        }
+
+        isSocketOpen = false;
+
+        if (statusCode === 405) {
+          console.log('⚠️ WhatsApp rejected protocol version (code: 405). Invalidating cached version.');
+          cachedWaVersion = null;
         }
 
         if (statusCode === DisconnectReason.loggedOut) {
@@ -129,6 +167,7 @@ async function initWhatsappSocket() {
           globalSocket = null;
           isInitializing = false;
           reconnectAttempts = 0;
+          cachedWaVersion = null;
           await clearPostgresSession();
           await updateSettings(settings.id, { status: 'disconnected', qr_code: null });
         } else {
@@ -157,21 +196,52 @@ async function initWhatsappSocket() {
   }
 }
 
+async function connectWhatsapp() {
+  if (isInitializing) {
+    console.log('⏳ WhatsApp connection already initializing...');
+    return;
+  }
+
+  clearTimeout(globalConnectionTimeout);
+  clearTimeout(reconnectTimer);
+  reconnectAttempts = 0;
+  isSocketOpen = false;
+
+  const prevSocket = globalSocket;
+  globalSocket = null;
+  if (prevSocket) {
+    try { prevSocket.end(undefined); } catch (e) { /* ignore */ }
+  }
+
+  const settings = await getSettings();
+  if (settings.status !== 'connected') {
+    await clearPostgresSession();
+  }
+  await updateSettings(settings.id, { status: 'connecting', qr_code: null });
+
+  initWhatsappSocket().catch((err) => {
+    console.error('WhatsApp startup error:', err.message);
+  });
+}
+
 async function disconnectWhatsapp() {
   clearTimeout(globalConnectionTimeout);
   clearTimeout(reconnectTimer);
   reconnectAttempts = 0;
+  isSocketOpen = false;
 
-  if (globalSocket) {
+  const prevSocket = globalSocket;
+  globalSocket = null;
+  if (prevSocket) {
     try {
-      globalSocket.end(undefined);
+      prevSocket.end(undefined);
     } catch (e) {
       console.error('Error closing socket:', e.message);
     }
-    globalSocket = null;
   }
 
   isInitializing = false;
+  cachedWaVersion = null;
 
   const settings = await getSettings();
   await updateSettings(settings.id, { status: 'disconnected', qr_code: null });
@@ -183,10 +253,16 @@ function getGlobalSocket() {
   return globalSocket;
 }
 
+function isWhatsappReady() {
+  return Boolean(globalSocket && isSocketOpen);
+}
+
 module.exports = {
   initWhatsappSocket,
+  connectWhatsapp,
   disconnectWhatsapp,
   getGlobalSocket,
+  isWhatsappReady,
   clearPostgresSession,
 };
 

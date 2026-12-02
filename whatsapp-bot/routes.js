@@ -1,18 +1,17 @@
 const { Router } = require('express');
 const { API_KEY } = require('./config');
-const { getSettings, updateSettings } = require('./db');
-const { initWhatsappSocket, disconnectWhatsapp, getGlobalSocket, clearPostgresSession } = require('./whatsapp');
+const { getSettings } = require('./db');
+const { connectWhatsapp, disconnectWhatsapp, isWhatsappReady } = require('./whatsapp');
 const { dispatchMessage } = require('./sender');
 
 const router = Router();
 
 // Unauthenticated health check endpoint (used by Northflank / monitoring)
 router.get('/health', (req, res) => {
-  const socket = getGlobalSocket();
   res.json({
     status: 'ok',
     service: 'whatsapp-bot-microservice',
-    whatsapp: socket ? 'connected' : 'disconnected',
+    whatsapp: isWhatsappReady() ? 'connected' : 'disconnected',
     uptime: process.uptime(),
   });
 });
@@ -50,20 +49,7 @@ router.get('/status', async (req, res) => {
 // POST /connect — Start WhatsApp connection & QR generation
 router.post('/connect', async (req, res) => {
   try {
-    const socket = getGlobalSocket();
-    if (socket) {
-      try { socket.end(undefined); } catch (e) { /* ignore */ }
-    }
-
-    const settings = await getSettings();
-    if (settings.status !== 'connected') {
-      await clearPostgresSession();
-    }
-    await updateSettings(settings.id, { status: 'connecting', qr_code: null });
-
-    initWhatsappSocket().catch((err) => {
-      console.error('WhatsApp startup error:', err.message);
-    });
+    await connectWhatsapp();
 
     res.json({
       status: 'connecting',

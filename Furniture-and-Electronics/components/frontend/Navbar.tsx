@@ -30,6 +30,16 @@ export default function Navbar({
   const [activeTheme, setActiveTheme] = useState<NavbarTheme>('hero');
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [hiddenForShowcase, setHiddenForShowcase] = useState(false);
+
+  useEffect(() => {
+    const handlePinChange = (e: Event) => {
+      const detail = (e as CustomEvent<{ pinned?: boolean }>).detail;
+      setHiddenForShowcase(Boolean(detail?.pinned));
+    };
+    window.addEventListener('shop-pin-change', handlePinChange);
+    return () => window.removeEventListener('shop-pin-change', handlePinChange);
+  }, []);
 
   // Manual scroll lock ref: prevents sequential pill hopping when clicking directly on a section
   const isManualScrollLock = useRef(false);
@@ -176,8 +186,16 @@ export default function Navbar({
   }[activeTheme];
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 px-3 sm:px-6 md:px-8 py-3 pointer-events-none">
-      <div className="max-w-[1536px] mx-auto w-full pointer-events-auto relative">
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 px-3 sm:px-6 md:px-8 py-3 pointer-events-none transition-all duration-300 ease-out ${
+        hiddenForShowcase ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
+      }`}
+    >
+      <div
+        className={`max-w-[1536px] mx-auto w-full relative ${
+          hiddenForShowcase ? 'pointer-events-none' : 'pointer-events-auto'
+        }`}
+      >
         {/* =========================================================================
             3D FLIPPING / TWISTING BACKGROUND SHELL (Isolated z-0 perspective plane)
            ========================================================================= */}

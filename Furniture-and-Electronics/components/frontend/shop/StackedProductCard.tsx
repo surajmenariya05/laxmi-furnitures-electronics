@@ -121,10 +121,10 @@ export default function StackedProductCard({
       {/* =========================================================================
           2. MAIN 2-COLUMN EDITORIAL SPLIT (Left Specs & Swatches · Right Arcs)
          ========================================================================= */}
-      <div className="relative grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[395px] sm:min-h-[420px] lg:min-h-[430px]">
+      <div className="relative grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[340px] sm:min-h-[355px] lg:min-h-[365px]">
         {/* Left Column: Oversized Display Typography, Swatches & Gradient Pill CTA */}
-        <div className="lg:col-span-6 relative z-10 flex flex-col justify-center px-6 sm:px-10 lg:pl-12 lg:pr-6 py-6 sm:py-8">
-          <div className="max-w-md space-y-5">
+        <div className="lg:col-span-6 relative z-10 flex flex-col justify-center px-6 sm:px-10 lg:pl-12 lg:pr-6 py-4 sm:py-5">
+          <div className="max-w-md space-y-3.5">
             {/* Series label */}
             <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#6E685F]">
               {product.tagline}

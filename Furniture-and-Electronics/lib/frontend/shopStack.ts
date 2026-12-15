@@ -251,8 +251,8 @@ export function computeCardPileFrame(
   if (index === 0) {
     // Card 0 starts seated in front, then smoothly recedes upward as cards 1..N pile over it
     const buryDepth = clamp(continuousIndex, 0, segments);
-    const scale = Math.max(0.84, 1 - buryDepth * 0.04);
-    const translateY = 36 - buryDepth * 44;
+    const scale = Math.max(0.88, 1 - buryDepth * 0.035);
+    const translateY = 14 - buryDepth * 22;
     const opacity = buryDepth > 2.85 ? Math.max(0.75, 1 - (buryDepth - 2.85) * 0.4) : 1;
     return {
       scale,
@@ -283,9 +283,9 @@ export function computeCardPileFrame(
     };
   }
 
-  const baseY = 36 - buryDepth * 44;
+  const baseY = 14 - buryDepth * 22;
   const translateY = baseY + (1 - easedEnter) * entranceTravelPx;
-  const scale = Math.max(0.84, 1 - buryDepth * 0.04);
+  const scale = Math.max(0.88, 1 - buryDepth * 0.035);
   const opacity = clamp(easedEnter * 1.4, 0, 1);
 
   return {

@@ -102,7 +102,10 @@ interface DesktopPileStageProps {
   products: ProductItem[];
   activeCardIndex: number;
   isDarkBackdrop: boolean;
+  backdropHex: string;
   selectedColors: Record<string, number>;
+  collection: 'furniture' | 'electronics';
+  onCollectionChange: (col: 'furniture' | 'electronics') => void;
   onActiveIndexChange: (nextIndex: number) => void;
   onSelectColor: (productId: string, colorIdx: number) => void;
   onViewProduct: (product: ProductItem, colorIndex: number) => void;
@@ -112,12 +115,16 @@ function DesktopCardPileStage({
   products,
   activeCardIndex,
   isDarkBackdrop,
+  backdropHex,
   selectedColors,
+  collection,
+  onCollectionChange,
   onActiveIndexChange,
   onSelectColor,
   onViewProduct,
 }: DesktopPileStageProps) {
   const stackTrackRef = useRef<HTMLDivElement | null>(null);
+  const [pinMode, setPinMode] = useState<'before' | 'pinned' | 'after'>('before');
   const totalCards = products.length;
 
   const { scrollYProgress } = useScroll({
@@ -130,6 +137,41 @@ function DesktopCardPileStage({
     damping: 28,
     mass: 0.42,
   });
+
+  useEffect(() => {
+    const syncPinMode = () => {
+      const el = stackTrackRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      if (rect.top > 0) {
+        setPinMode('before');
+      } else if (rect.bottom <= vh) {
+        setPinMode('after');
+      } else {
+        setPinMode('pinned');
+      }
+    };
+
+    syncPinMode();
+    window.addEventListener('scroll', syncPinMode, { passive: true });
+    window.addEventListener('resize', syncPinMode);
+    return () => {
+      window.removeEventListener('scroll', syncPinMode);
+      window.removeEventListener('resize', syncPinMode);
+    };
+  }, [totalCards, collection]);
+
+  useEffect(() => {
+    window.dispatchEvent(
+      new CustomEvent('shop-pin-change', { detail: { pinned: pinMode === 'pinned' } })
+    );
+    return () => {
+      window.dispatchEvent(
+        new CustomEvent('shop-pin-change', { detail: { pinned: false } })
+      );
+    };
+  }, [pinMode]);
 
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
     const nextIdx = resolveActiveCardIndex(latest, totalCards);
@@ -152,16 +194,58 @@ function DesktopCardPileStage({
     });
   };
 
+  const pinPositionClass =
+    pinMode === 'pinned'
+      ? 'fixed inset-x-0 top-0 h-screen z-20'
+      : pinMode === 'after'
+      ? 'absolute inset-x-0 bottom-0 h-screen z-10'
+      : 'absolute inset-x-0 top-0 h-screen z-10';
+
   return (
     <div
       ref={stackTrackRef}
       data-testid="shop-card-pile-track"
       className="relative w-full"
-      style={{ height: `${Math.max(220, totalCards * 82)}vh` }}
+      style={{ height: `${Math.max(220, totalCards * 80)}vh` }}
     >
-      <div className="sticky top-0 h-screen pt-[82px] pb-5 px-4 sm:px-6 lg:px-10 flex flex-col justify-center">
-        <div className="max-w-[1260px] w-full mx-auto relative">
-          {/* Card Deck Grid (All 4 cards share row 1 col 1 so buried peaks stay cleanly aligned) */}
+      <div
+        style={{ backgroundColor: backdropHex }}
+        className={`${pinPositionClass} pt-5 sm:pt-6 pb-4 px-4 sm:px-6 lg:px-10 flex flex-col justify-between transition-colors duration-700 ease-out overflow-hidden ${
+          isDarkBackdrop ? 'text-[#F5F2ED]' : 'text-[#181614]'
+        }`}
+      >
+        {/* Soft tonal ambient depth glow */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: isDarkBackdrop
+              ? 'radial-gradient(circle at 75% 20%, rgba(255,255,255,0.08), transparent 55%)'
+              : 'radial-gradient(circle at 75% 20%, rgba(0,0,0,0.05), transparent 55%)',
+          }}
+        />
+
+        {/* Compact Editorial Headline & Collection Switcher (stays pinned with cards) */}
+        <div className="max-w-3xl mx-auto text-center space-y-2 relative z-30 shrink-0">
+          <h2
+            className={`text-2xl sm:text-3xl md:text-4xl font-light tracking-tight leading-tight transition-colors duration-500 ${
+              isDarkBackdrop ? 'text-white' : 'text-[#161412]'
+            }`}
+          >
+            DESIGN THE WAY <span className="italic font-serif">YOU LIVE.</span>
+          </h2>
+
+          <div>
+            <CollectionTabs
+              activeCollection={collection}
+              onSelectCollection={onCollectionChange}
+              isDarkBackdrop={isDarkBackdrop}
+            />
+          </div>
+        </div>
+
+        {/* Card Deck Grid (mt-12 reserves room for up to 3 buried card headers above front card) */}
+        <div className="max-w-[1200px] w-full mx-auto relative z-10 flex-1 flex flex-col justify-center min-h-0 mt-12">
           <div className="grid grid-cols-1 items-center">
             {products.map((product, index) => {
               const colorIdx = selectedColors[product.id] ?? 0;
@@ -185,8 +269,8 @@ function DesktopCardPileStage({
             })}
           </div>
 
-          {/* Right/Bottom Minimal Interactive Card Stepper & Scroll Cue */}
-          <div className="mt-12 flex items-center justify-between gap-4 px-2">
+          {/* Minimal Interactive Card Stepper & Scroll Cue */}
+          <div className="mt-6 flex items-center justify-between gap-4 px-2">
             <div
               className="flex items-center gap-2"
               role="group"
@@ -421,62 +505,53 @@ export default function ShopSection() {
         data-active-card-index={safeActiveIndex}
         data-backdrop-hex={activeTheme.backdropHex}
         style={{ backgroundColor: activeTheme.backdropHex }}
-        className={`w-full pt-8 md:pt-12 pb-12 md:pb-16 relative overflow-x-clip transition-colors duration-700 ease-out ${
+        className={`w-full relative overflow-x-clip transition-colors duration-700 ease-out ${
           activeTheme.isDarkBackdrop ? 'text-[#F5F2ED]' : 'text-[#181614]'
         }`}
       >
-        {/* Soft tonal ambient depth glow */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background: activeTheme.isDarkBackdrop
-              ? 'radial-gradient(circle at 75% 20%, rgba(255,255,255,0.08), transparent 55%)'
-              : 'radial-gradient(circle at 75% 20%, rgba(0,0,0,0.05), transparent 55%)',
-          }}
-        />
-
-        {/* Editorial Headline & Collection Switcher */}
-        <div
-          ref={headerRef}
-          className="max-w-3xl mx-auto px-4 sm:px-6 text-center space-y-4 relative z-20 mb-6 md:mb-4"
-        >
+        {/* Editorial Headline & Collection Switcher (Mobile only; desktop pins it inside DesktopCardPileStage) */}
+        {!isDesktopPile && (
           <div
-            className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs uppercase tracking-[0.2em] font-mono border transition-colors duration-500 ${
-              activeTheme.isDarkBackdrop
-                ? 'bg-black/20 border-white/15 text-white/90'
-                : 'bg-white/60 border-black/10 text-[#2C2824]'
-            }`}
+            ref={headerRef}
+            className="max-w-3xl mx-auto px-4 sm:px-6 pt-8 text-center space-y-4 relative z-20 mb-6"
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Laxmi Furnitures and Electronics</span>
+            <div
+              className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs uppercase tracking-[0.2em] font-mono border transition-colors duration-500 ${
+                activeTheme.isDarkBackdrop
+                  ? 'bg-black/20 border-white/15 text-white/90'
+                  : 'bg-white/60 border-black/10 text-[#2C2824]'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Laxmi Furnitures and Electronics</span>
+            </div>
+
+            <h2
+              className={`text-3xl sm:text-4xl font-light tracking-tight leading-tight transition-colors duration-500 ${
+                activeTheme.isDarkBackdrop ? 'text-white' : 'text-[#161412]'
+              }`}
+            >
+              DESIGN THE WAY <span className="italic font-serif">YOU LIVE.</span>
+            </h2>
+
+            <p
+              className={`text-sm sm:text-base font-light leading-relaxed max-w-2xl mx-auto transition-colors duration-500 ${
+                activeTheme.isDarkBackdrop ? 'text-white/80' : 'text-[#3A352F]'
+              }`}
+            >
+              Scroll through our signature editions. Each piece enters the foreground with finishes
+              that harmonize the surrounding space.
+            </p>
+
+            <div className="pt-2">
+              <CollectionTabs
+                activeCollection={collection}
+                onSelectCollection={handleCollectionChange}
+                isDarkBackdrop={activeTheme.isDarkBackdrop}
+              />
+            </div>
           </div>
-
-          <h2
-            className={`text-3xl sm:text-4xl md:text-6xl font-light tracking-tight leading-tight transition-colors duration-500 ${
-              activeTheme.isDarkBackdrop ? 'text-white' : 'text-[#161412]'
-            }`}
-          >
-            DESIGN THE WAY <span className="italic font-serif">YOU LIVE.</span>
-          </h2>
-
-          <p
-            className={`text-sm sm:text-base font-light leading-relaxed max-w-2xl mx-auto transition-colors duration-500 ${
-              activeTheme.isDarkBackdrop ? 'text-white/80' : 'text-[#3A352F]'
-            }`}
-          >
-            Scroll through our signature editions. Each piece enters the foreground with finishes
-            that harmonize the surrounding space.
-          </p>
-
-          <div className="pt-2">
-            <CollectionTabs
-              activeCollection={collection}
-              onSelectCollection={handleCollectionChange}
-              isDarkBackdrop={activeTheme.isDarkBackdrop}
-            />
-          </div>
-        </div>
+        )}
 
         {/* Scroll-Stacking Card Pile (Desktop) / Natural Stack Flow (Mobile & Reduced Motion) */}
         <div className="relative z-10">
@@ -486,7 +561,10 @@ export default function ShopSection() {
               products={activeProducts}
               activeCardIndex={safeActiveIndex}
               isDarkBackdrop={activeTheme.isDarkBackdrop}
+              backdropHex={activeTheme.backdropHex}
               selectedColors={selectedColorByProductId}
+              collection={collection}
+              onCollectionChange={handleCollectionChange}
               onActiveIndexChange={setActiveCardIndex}
               onSelectColor={handleSelectColor}
               onViewProduct={(product, colorIndex) => setModalState({ product, colorIndex })}

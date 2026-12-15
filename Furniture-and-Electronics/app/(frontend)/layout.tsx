@@ -12,7 +12,7 @@ export default function FrontendLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="frontend-wrapper min-h-screen flex flex-col bg-slate-950 text-slate-100">
+    <div className="frontend-wrapper min-h-screen flex flex-col bg-[#f0f0f0] text-neutral-900">
       {children}
     </div>
   );

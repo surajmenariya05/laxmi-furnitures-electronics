@@ -3,8 +3,6 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
-  AreaChart,
-  Area,
   BarChart,
   Bar,
   XAxis,
@@ -14,6 +12,7 @@ import {
   ResponsiveContainer,
   Cell,
 } from "recharts";
+import SalesAnalyticsChart from "./SalesAnalyticsChart";
 
 const COLORS = [
   "#4f46e5",
@@ -36,7 +35,6 @@ export default function DashboardAnalyticsGrid({
   notifications,
   onOpenSoldItems,
 }: DashboardAnalyticsGridProps) {
-  const [trendType, setTrendType] = useState<"daily" | "weekly" | "monthly">("daily");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -54,91 +52,13 @@ export default function DashboardAnalyticsGrid({
     return chartNode;
   };
 
-  const trendData = stats?.trends?.[trendType] || [];
-
   return (
     <>
       {/* Main Charts & Notifications Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
         {/* Sales Trend Chart (Col span 2) */}
-        <div className="lg:col-span-2 bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col justify-between">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 sm:gap-4 mb-4 sm:mb-6">
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-gray-800">
-                Sales Analytics Trend
-              </h3>
-              <p className="text-xs text-gray-400">
-                Track earnings growth over different periods
-              </p>
-            </div>
-
-            <div className="flex border border-gray-200 rounded-lg p-0.5 bg-gray-50 self-start sm:self-auto">
-              {(["daily", "weekly", "monthly"] as const).map((type) => (
-                <button
-                  key={type}
-                  onClick={() => setTrendType(type)}
-                  className={`py-1.5 px-3 rounded-md text-xs font-bold capitalize transition ${
-                    trendType === type
-                      ? "bg-white text-blue-600 shadow-sm"
-                      : "text-gray-500 hover:text-gray-900"
-                  }`}
-                >
-                  {type}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="h-56 sm:h-72 w-full">
-            {renderChart(
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart
-                  data={trendData}
-                  margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                >
-                  <defs>
-                    <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.2} />
-                      <stop offset="95%" stopColor="#4f46e5" stopOpacity={0.01} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="#f3f4f6"
-                  />
-                  <XAxis
-                    dataKey="name"
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fontSize: 10, fill: "#9ca3af" }}
-                  />
-                  <YAxis
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fontSize: 10, fill: "#9ca3af" }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#ffffff",
-                      border: "1px solid #f3f4f6",
-                      borderRadius: "8px",
-                      boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                    }}
-                    formatter={(value) => [`₹${Number(value).toFixed(2)}`, "Sales"]}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="sales"
-                    stroke="#4f46e5"
-                    strokeWidth={2.5}
-                    fillOpacity={1}
-                    fill="url(#colorSales)"
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
-          </div>
+        <div className="lg:col-span-2">
+          <SalesAnalyticsChart trends={stats?.trends} />
         </div>
 
         {/* Low Stock Alerts Notification Widget */}

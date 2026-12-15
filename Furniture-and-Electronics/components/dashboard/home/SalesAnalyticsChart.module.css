@@ -1,0 +1,374 @@
+.card {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  padding: clamp(20px, 3vw, 28px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 90% at 85% 0%, rgba(68, 220, 206, 0.11) 0%, transparent 55%),
+    radial-gradient(90% 80% at 10% 100%, rgba(212, 111, 255, 0.1) 0%, transparent 55%),
+    linear-gradient(165deg, #1b2427 0%, #111719 58%, #0d1214 100%);
+  color: #f4f7f6;
+  box-shadow:
+    0 20px 50px rgba(9, 15, 18, 0.24),
+    inset 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+.header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: #98a8a5;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  color: #f4f7f6;
+  font-size: clamp(18px, 2.2vw, 24px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: #9aa4a7;
+  font-size: 12px;
+}
+
+.periods {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.periods button {
+  min-width: 62px;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #b4bdc0;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.periods button:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.periods button:focus-visible {
+  outline: 2px solid #62dfd0;
+  outline-offset: 2px;
+}
+
+.periods .periodActive {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+.legend {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  color: #aab5b5;
+  font-size: 10px;
+}
+
+.legendSwatch {
+  width: 18px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #d46fff, #44dcce, #c9f529);
+}
+
+.legend small {
+  margin-left: auto;
+  color: #829091;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+.chartWrap {
+  position: relative;
+  z-index: 2;
+  margin-top: 6px;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.grid {
+  stroke: rgba(235, 245, 242, 0.08);
+  stroke-width: 1;
+  stroke-dasharray: 3 7;
+}
+
+.axis {
+  fill: #94a0a2;
+  font-size: 10px;
+  font-family: inherit;
+  transition: fill 150ms ease;
+}
+
+.axisActive {
+  fill: #d9ff40;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-family: inherit;
+}
+
+.stem {
+  stroke: rgba(220, 232, 229, 0.14);
+  stroke-width: 1;
+}
+
+.selectedStem {
+  stroke: rgba(201, 245, 41, 0.9);
+  stroke-width: 1.5;
+}
+
+.dot {
+  fill: #ffffff;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.hitTarget {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.hitTarget:focus {
+  outline: none;
+}
+
+.hitTarget:focus-visible + .dot,
+.hitTarget:focus-visible ~ .selectedRing {
+  stroke: #62dfd0;
+  stroke-width: 4;
+}
+
+.selectedRing {
+  fill: #111719;
+  stroke: #ffffff;
+  stroke-width: 3.5;
+  filter: drop-shadow(0 0 8px rgba(201, 245, 41, 0.85));
+  pointer-events: none;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 5;
+  min-width: 196px;
+  max-width: min(260px, 76%);
+  padding: 11px 14px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  background: rgba(44, 52, 54, 0.72);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.38),
+    inset 0 1px rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  pointer-events: none;
+  overflow: hidden;
+  animation: tooltip-in 150ms ease-out both;
+}
+
+.tooltipWave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 16px;
+  pointer-events: none;
+  opacity: 0.22;
+}
+
+.tooltipAbove {
+  transform: translate(-50%, calc(-100% - 14px));
+}
+
+.tooltipBelow {
+  transform: translate(-50%, 16px);
+}
+
+.tooltipLeftEdge {
+  transform: translate(-15%, calc(-100% - 14px));
+}
+
+.tooltipBelow.tooltipLeftEdge {
+  transform: translate(-15%, 16px);
+}
+
+.tooltipRightEdge {
+  transform: translate(-85%, calc(-100% - 14px));
+}
+
+.tooltipBelow.tooltipRightEdge {
+  transform: translate(-85%, 16px);
+}
+
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.tooltipBody {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tooltipMetric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex-shrink: 0;
+}
+
+.tooltipMetric strong {
+  color: #d9ff40;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.tooltipMetric span {
+  margin-top: 3px;
+  color: #aeb8b7;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tooltipDivider {
+  width: 1px;
+  align-self: stretch;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.tooltipMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tooltipLabel {
+  color: #f4f7f6;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tooltipChange {
+  color: #aeb8b7;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tooltipChangeUp {
+  color: #c9f529;
+}
+
+.tooltipChangeDown {
+  color: #fda4af;
+}
+
+.emptyState {
+  height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #829091;
+  font-size: 12px;
+}
+
+@media (max-width: 620px) {
+  .card {
+    padding: 18px 14px 16px;
+    border-radius: 16px;
+  }
+  .periods {
+    align-self: stretch;
+  }
+  .periods button {
+    flex: 1;
+  }
+  .svg {
+    min-height: 195px;
+  }
+  .tooltip {
+    min-width: 170px;
+    padding: 9px 11px 11px;
+  }
+  .tooltipMetric strong {
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .periods button,
+  .axis,
+  .axisActive {
+    transition: none;
+  }
+  .tooltip {
+    animation: none;
+  }
+}

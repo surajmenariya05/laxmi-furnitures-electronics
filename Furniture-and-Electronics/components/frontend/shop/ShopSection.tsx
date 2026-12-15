@@ -9,7 +9,7 @@ import {
   useSpring,
   useTransform,
 } from 'framer-motion';
-import { ArrowDown, Sparkles, Zap } from 'lucide-react';
+import { Sparkles, Zap } from 'lucide-react';
 import CollectionTabs from './CollectionTabs';
 import StackedProductCard from './StackedProductCard';
 import ProductModal from './ProductModal';
@@ -267,63 +267,6 @@ function DesktopCardPileStage({
                 />
               );
             })}
-          </div>
-
-          {/* Minimal Interactive Card Stepper & Scroll Cue */}
-          <div className="mt-6 flex items-center justify-between gap-4 px-2">
-            <div
-              className="flex items-center gap-2"
-              role="group"
-              aria-label="Jump to product card in stack"
-            >
-              {products.map((product, idx) => {
-                const isSelected = idx === activeCardIndex;
-                return (
-                  <button
-                    key={product.id}
-                    type="button"
-                    onClick={() => scrollToCard(idx)}
-                    aria-label={`Jump to card ${idx + 1}: ${product.title}`}
-                    aria-current={isSelected ? 'step' : undefined}
-                    className={`h-8 px-3 rounded-full text-[11px] font-mono tracking-widest uppercase transition-all duration-300 cursor-pointer flex items-center gap-2 ${
-                      isSelected
-                        ? isDarkBackdrop
-                          ? 'bg-[#FDFCFB] text-[#141210] font-semibold shadow-md'
-                          : 'bg-[#171614] text-[#FDFCFB] font-semibold shadow-md'
-                        : isDarkBackdrop
-                        ? 'bg-white/12 text-white/80 hover:bg-white/22'
-                        : 'bg-black/10 text-[#1E1C19]/80 hover:bg-black/18'
-                    }`}
-                  >
-                    <span className="tabular-nums">{String(idx + 1).padStart(2, '0')}</span>
-                    <span className="hidden sm:inline">{product.displayWord}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {activeCardIndex < totalCards - 1 ? (
-              <button
-                type="button"
-                onClick={() => scrollToCard(activeCardIndex + 1)}
-                className={`inline-flex items-center gap-2 text-xs font-mono tracking-[0.18em] uppercase transition-opacity cursor-pointer ${
-                  isDarkBackdrop
-                    ? 'text-white/75 hover:text-white'
-                    : 'text-[#1E1C19]/75 hover:text-[#1E1C19]'
-                }`}
-              >
-                <span>SCROLL FOR NEXT</span>
-                <ArrowDown className="w-3.5 h-3.5 animate-bounce" />
-              </button>
-            ) : (
-              <span
-                className={`text-xs font-mono tracking-[0.18em] uppercase ${
-                  isDarkBackdrop ? 'text-white/70' : 'text-[#1E1C19]/70'
-                }`}
-              >
-                COLLECTION COMPLETE
-              </span>
-            )}
           </div>
         </div>
       </div>

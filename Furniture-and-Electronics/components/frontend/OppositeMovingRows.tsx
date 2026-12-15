@@ -23,13 +23,6 @@ export default function OppositeMovingRows({ onSelectReview }: OppositeMovingRow
 
   return (
     <div className="relative w-full py-8 md:py-16 space-y-16 md:space-y-24 overflow-hidden">
-      {/* Subtle indicator bar */}
-      <div className="max-w-md mx-auto text-center px-4">
-        <p className="text-xs font-mono text-[#8C8174] uppercase tracking-wider">
-          Hover over either row to pause inspection • Click any card for full story
-        </p>
-      </div>
-
       {/* =========================================================================
           ROW 1: Moves Left-to-Right / Marquee Left
           Independent hover pauses only Row 1, Row 2 keeps moving!

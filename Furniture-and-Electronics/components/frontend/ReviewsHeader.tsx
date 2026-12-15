@@ -1,22 +1,10 @@
 "use client";
 
 import { motion } from 'framer-motion';
-import { Quote, Sparkles } from 'lucide-react';
 
 export default function ReviewsHeader() {
   return (
     <div className="relative z-10 max-w-4xl mx-auto text-center px-6 md:px-12 pt-8 md:pt-16 pb-6 md:pb-10 space-y-4">
-      <motion.div
-        initial={{ opacity: 0, y: 15 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5 }}
-        className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 backdrop-blur-md border border-[#E0D8CC] shadow-xs text-xs font-mono uppercase tracking-[0.25em] text-[#046A38]"
-      >
-        <Quote className="w-3.5 h-3.5 fill-current" />
-        <span>Real Voices & Architect Reviews</span>
-      </motion.div>
-
       <motion.h2
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}

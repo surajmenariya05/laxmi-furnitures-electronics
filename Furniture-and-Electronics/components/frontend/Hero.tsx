@@ -1,7 +1,6 @@
 "use client";
 
 import { motion } from 'framer-motion';
-import { ArrowDown } from 'lucide-react';
 import BottomRightCorner from './BottomRightCorner';
 
 export default function Hero() {
@@ -49,23 +48,10 @@ export default function Hero() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.8, delay: 0.4 }}
-            className="text-sm sm:text-base md:text-lg text-[#4A5568] leading-relaxed max-w-2xl font-normal"
+            className="text-sm sm:text-base md:text-lg text-[#FAF8F2] leading-relaxed max-w-2xl font-medium tracking-[0.015em] [text-shadow:0_2px_12px_rgba(15,23,42,0.65)]"
           >
-            Curating timeless architectural woodwork, ergonomic living sanctuaries, and discrete acoustic engineering since 1984.
+            Crafting modern furniture and smart home electronics designed for everyday comfort, style, and lasting quality.
           </motion.p>
-
-          {/* Subtle scroll down cue */}
-          <motion.button
-            type="button"
-            onClick={handleScrollDown}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-            className="mt-8 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/80 hover:bg-white text-[#2D3748] text-xs font-medium backdrop-blur-md shadow-xs border border-white/60 transition-all hover:scale-105 cursor-pointer"
-          >
-            <span>Explore Collections</span>
-            <ArrowDown className="w-3.5 h-3.5 animate-bounce" />
-          </motion.button>
         </div>
 
         {/* The Original Curve Shape Border on the Bottom Right Corner */}

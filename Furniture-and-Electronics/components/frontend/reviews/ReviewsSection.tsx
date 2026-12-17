@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useRef } from 'react';
-import ParallaxReviewBackground from './ParallaxReviewBackground';
-import ReviewsHeader from './ReviewsHeader';
-import OppositeMovingRows from './OppositeMovingRows';
-import ReviewCardModal from './ReviewCardModal';
-import CurvedSectionEdge from './CurvedSectionEdge';
+import ParallaxReviewBackground from '@/components/frontend/reviews/ParallaxReviewBackground';
+import ReviewsHeader from '@/components/frontend/reviews/ReviewsHeader';
+import OppositeMovingRows from '@/components/frontend/reviews/OppositeMovingRows';
+import ReviewCardModal from '@/components/frontend/reviews/ReviewCardModal';
+import CurvedSectionEdge from '@/components/frontend/common/CurvedSectionEdge';
 import { TestimonialItem } from '@/data/frontend/reviewsData';
 
 export default function ReviewsSection() {

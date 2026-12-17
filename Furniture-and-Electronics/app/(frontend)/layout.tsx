@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./frontend.css";
-import SmoothScrollProvider from "@/components/frontend/SmoothScrollProvider";
+import SmoothScrollProvider from '@/components/frontend/layout/SmoothScrollProvider';
 
 export const metadata: Metadata = {
   title: "Laxmi Electronics & Furnitures",

@@ -13,7 +13,7 @@ import { Sparkles, Zap } from 'lucide-react';
 import CollectionTabs from './CollectionTabs';
 import StackedProductCard from './StackedProductCard';
 import ProductModal from './ProductModal';
-import CurvedSectionEdge from '../CurvedSectionEdge';
+import CurvedSectionEdge from '@/components/frontend/common/CurvedSectionEdge';
 import { ProductItem, SPOTLIGHT_PRODUCTS } from '@/data/frontend/shopData';
 import {
   computeCardPileFrame,
@@ -440,10 +440,10 @@ export default function ShopSection() {
 
   return (
     <div className="w-full relative bg-[#FAF8F5]">
-      {/* Scroll-Driven Organic Curved Transition from light About into dynamic Shop backdrop */}
+      {/* Scroll-Driven Organic Curved Transition from dark About showcase into dynamic Shop backdrop */}
       <CurvedSectionEdge
         fillColor={activeTheme.backdropHex}
-        backgroundColor="#FAF8F5"
+        backgroundColor="#14191D"
         position="top"
         maxCurveHeight={54}
       />

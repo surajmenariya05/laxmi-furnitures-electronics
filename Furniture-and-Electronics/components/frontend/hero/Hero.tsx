@@ -1,9 +1,33 @@
 "use client";
 
+import { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
-import BottomRightCorner from './BottomRightCorner';
+import BottomRightCorner from '@/components/frontend/hero/BottomRightCorner';
 
 export default function Hero() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const video = videoRef.current;
+    if (!section || !video || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      },
+      { threshold: 0.05 }
+    );
+
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
   const handleScrollDown = () => {
     const aboutEl = document.getElementById('about');
     if (aboutEl) {
@@ -13,9 +37,13 @@ export default function Hero() {
 
   return (
     <div className="w-full h-screen flex items-center justify-center p-3 md:p-5 bg-[#f0f0f0]">
-      <section className="relative w-full max-w-[1536px] h-full rounded-[1.5rem] md:rounded-[3rem] overflow-hidden shadow-none flex flex-col items-center justify-center bg-white/10 group">
-        {/* The Video Background */}
+      <section
+        ref={sectionRef}
+        className="relative w-full max-w-[1536px] h-full rounded-[1.5rem] md:rounded-[3rem] overflow-hidden shadow-none flex flex-col items-center justify-center bg-white/10 group"
+      >
+        {/* The Video Background (pauses automatically when scrolled out of view) */}
         <video
+          ref={videoRef}
           autoPlay
           muted
           loop

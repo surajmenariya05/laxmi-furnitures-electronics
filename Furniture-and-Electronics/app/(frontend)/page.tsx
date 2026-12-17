@@ -1,10 +1,10 @@
-import Navbar from "@/components/frontend/Navbar";
-import Hero from "@/components/frontend/Hero";
-import AboutSection from "@/components/frontend/AboutSection";
+import Navbar from "@/components/frontend/layout/Navbar";
+import Hero from "@/components/frontend/hero/Hero";
+import AboutSection from "@/components/frontend/about/AboutSection";
 import ShopSection from "@/components/frontend/shop/ShopSection";
-import ReviewsSection from "@/components/frontend/ReviewsSection";
-import ContactSection from "@/components/frontend/ContactSection";
-import Footer from "@/components/frontend/Footer";
+import ReviewsSection from "@/components/frontend/reviews/ReviewsSection";
+import ContactSection from "@/components/frontend/contact/ContactSection";
+import Footer from "@/components/frontend/layout/Footer";
 
 export default function HomePage() {
   return (

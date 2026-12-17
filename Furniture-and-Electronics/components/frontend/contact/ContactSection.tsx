@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Phone, Mail, MapPin, Clock, CheckCircle2, MessageSquare } from 'lucide-react';
-import CurvedSectionEdge from './CurvedSectionEdge';
+import CurvedSectionEdge from '@/components/frontend/common/CurvedSectionEdge';
 
 export default function ContactSection() {
   const [name, setName] = useState('');

@@ -52,7 +52,7 @@ export default function Navbar({
       { id: 'contact', label: 'Contact', theme: 'dark' },
       { id: 'reviews', label: 'Reviews', theme: 'light' },
       { id: 'shop-section', label: 'Products', theme: 'dark' },
-      { id: 'about', label: 'About', theme: 'light' },
+      { id: 'about', label: 'About', theme: 'dark' },
       { id: 'home', label: 'Home', theme: 'hero' },
     ];
 
@@ -181,7 +181,7 @@ export default function Navbar({
     },
     dark: {
       bgClasses:
-        'bg-[#141210]/95 backdrop-blur-2xl border border-[#30261E] shadow-[0_16px_50px_rgba(0,0,0,0.4)]',
+        'bg-[#141210]/95 border border-[#30261E] shadow-[0_16px_50px_rgba(0,0,0,0.4)]',
       textColor: 'text-[#B8AEA2] hover:text-white',
       activeTextColor: 'text-white font-semibold',
       logoTitle: 'text-white',

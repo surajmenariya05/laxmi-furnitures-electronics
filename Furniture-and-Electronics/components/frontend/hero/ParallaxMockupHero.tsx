@@ -1,7 +1,7 @@
 "use client";
 
-import ParallaxReviewBackground from './ParallaxReviewBackground';
-import ReviewsHeader from './ReviewsHeader';
+import ParallaxReviewBackground from '@/components/frontend/reviews/ParallaxReviewBackground';
+import ReviewsHeader from '@/components/frontend/reviews/ReviewsHeader';
 
 /**
  * ParallaxMockupHero renders the full-cover parallax background and header

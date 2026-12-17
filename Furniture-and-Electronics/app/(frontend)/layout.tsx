@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./frontend.css";
+import SmoothScrollProvider from "@/components/frontend/SmoothScrollProvider";
 
 export const metadata: Metadata = {
   title: "Laxmi Electronics & Furnitures",
@@ -12,8 +13,10 @@ export default function FrontendLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="frontend-wrapper min-h-screen flex flex-col bg-[#f0f0f0] text-neutral-900">
-      {children}
-    </div>
+    <SmoothScrollProvider>
+      <div className="frontend-wrapper min-h-screen flex flex-col bg-[#f0f0f0] text-neutral-900">
+        {children}
+      </div>
+    </SmoothScrollProvider>
   );
 }

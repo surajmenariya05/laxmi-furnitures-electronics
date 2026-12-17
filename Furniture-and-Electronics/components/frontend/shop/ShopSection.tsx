@@ -139,26 +139,31 @@ function DesktopCardPileStage({
   });
 
   useEffect(() => {
-    const syncPinMode = () => {
+    let rafId = 0;
+    const evaluatePin = () => {
+      rafId = 0;
       const el = stackTrackRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const vh = window.innerHeight;
-      if (rect.top > 0) {
-        setPinMode('before');
-      } else if (rect.bottom <= vh) {
-        setPinMode('after');
-      } else {
-        setPinMode('pinned');
+      const next: 'before' | 'pinned' | 'after' =
+        rect.top > 0 ? 'before' : rect.bottom <= vh ? 'after' : 'pinned';
+      setPinMode((prev) => (prev === next ? prev : next));
+    };
+
+    const syncPinMode = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(evaluatePin);
       }
     };
 
-    syncPinMode();
+    evaluatePin();
     window.addEventListener('scroll', syncPinMode, { passive: true });
     window.addEventListener('resize', syncPinMode);
     return () => {
       window.removeEventListener('scroll', syncPinMode);
       window.removeEventListener('resize', syncPinMode);
+      if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [totalCards, collection]);
 

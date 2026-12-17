@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from 'react';
-import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
+import React, { useRef, useEffect } from 'react';
+import { motion, useMotionValue, useScroll, useTransform, useSpring } from 'framer-motion';
 
 interface ParallaxReviewBackgroundProps {
   containerRef?: React.RefObject<HTMLElement | null>;
@@ -43,25 +43,24 @@ export default function ParallaxReviewBackground({
   // 4. Ambient light gradient drift
   const lightY = useTransform(smoothProgress, [0, 1], [-80, 120]);
 
-  // Mouse-reactive spatial tilt (3D interactive parallax)
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  // Mouse-reactive spatial tilt via MotionValues (zero React re-renders)
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const smoothMouseX = useSpring(mouseX, { stiffness: 45, damping: 20 });
+  const smoothMouseY = useSpring(mouseY, { stiffness: 45, damping: 20 });
+  const mouseTiltX = useTransform(smoothMouseY, (y) => y * -4);
+  const mouseTiltY = useTransform(smoothMouseX, (x) => x * 6);
+  const mouseShiftX = useTransform(smoothMouseX, (x) => x * 15);
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
-      // Normalize mouse coordinates (-1 to 1) from viewport center
-      const x = (e.clientX / window.innerWidth - 0.5) * 2;
-      const y = (e.clientY / window.innerHeight - 0.5) * 2;
-      setMousePos({ x, y });
+      mouseX.set((e.clientX / window.innerWidth - 0.5) * 2);
+      mouseY.set((e.clientY / window.innerHeight - 0.5) * 2);
     };
 
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
     return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, []);
-
-  const mouseTiltX = mousePos.y * -4; // degrees
-  const mouseTiltY = mousePos.x * 6; // degrees
-  const mouseShiftX = mousePos.x * 15; // pixels
-  const mouseShiftY = mousePos.y * 12; // pixels
+  }, [mouseX, mouseY]);
 
   return (
     <div
@@ -82,16 +81,10 @@ export default function ParallaxReviewBackground({
           scale: backgroundScale,
           rotateZ: backgroundRotate,
           x: mouseShiftX,
-        }}
-        animate={{
           rotateX: mouseTiltX,
           rotateY: mouseTiltY,
         }}
-        transition={{
-          rotateX: { type: 'spring', stiffness: 45, damping: 20 },
-          rotateY: { type: 'spring', stiffness: 45, damping: 20 },
-        }}
-        className="absolute -top-[25%] -bottom-[25%] -left-[10%] -right-[10%] w-[120%] h-[150%] origin-center"
+        className="absolute -top-[25%] -bottom-[25%] -left-[10%] -right-[10%] w-[120%] h-[150%] origin-center will-change-transform"
       >
         <img
           src="/assets/aistudio/image_29669972.png"
@@ -122,7 +115,7 @@ export default function ParallaxReviewBackground({
       </motion.div>
 
       {/* Atmospheric scrim overlays for legibility while keeping visual parallax depth crisp */}
-      <div className="absolute inset-0 bg-[#FAF8F5]/60 backdrop-blur-[0.5px]" />
+      <div className="absolute inset-0 bg-[#FAF8F5]/60" />
 
       {/* Smooth top and bottom gradient fades to melt naturally into adjacent sections */}
       <div className="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-[#FAF8F5] via-[#FAF8F5]/80 to-transparent" />

@@ -29,7 +29,7 @@ export default function Hero() {
         </video>
 
         {/* Subtle Frosted Vignette for legibility */}
-        <div className="absolute inset-0 bg-white/20 backdrop-blur-[0.5px] z-5 pointer-events-none" />
+        <div className="absolute inset-0 bg-white/20 z-5 pointer-events-none" />
 
         {/* The Content Layer */}
         <div className="relative z-10 w-full flex flex-col items-center justify-center px-6 text-center max-w-4xl py-12">

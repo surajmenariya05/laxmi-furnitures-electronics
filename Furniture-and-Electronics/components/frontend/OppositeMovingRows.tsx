@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Star, CheckCircle, Quote, ArrowUpRight } from 'lucide-react';
 import {
   ROW_1_TESTIMONIALS,
@@ -16,13 +16,29 @@ export default function OppositeMovingRows({ onSelectReview }: OppositeMovingRow
   // Independent hover pause states for each row
   const [isHoveredRow1, setIsHoveredRow1] = useState(false);
   const [isHoveredRow2, setIsHoveredRow2] = useState(false);
+  const [isInView, setIsInView] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setIsInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsInView(entry.isIntersecting),
+      { rootMargin: '150px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Duplicated arrays to ensure seamless infinite looping marquee
   const row1Items = [...ROW_1_TESTIMONIALS, ...ROW_1_TESTIMONIALS];
   const row2Items = [...ROW_2_TESTIMONIALS, ...ROW_2_TESTIMONIALS];
 
   return (
-    <div className="relative w-full py-8 md:py-16 space-y-16 md:space-y-24 overflow-hidden">
+    <div ref={containerRef} className="relative w-full py-8 md:py-16 space-y-16 md:space-y-24 overflow-hidden">
       {/* =========================================================================
           ROW 1: Moves Left-to-Right / Marquee Left
           Independent hover pauses only Row 1, Row 2 keeps moving!
@@ -37,9 +53,9 @@ export default function OppositeMovingRows({ onSelectReview }: OppositeMovingRow
         <div className="absolute right-0 top-0 bottom-0 w-16 sm:w-32 bg-gradient-to-l from-[#FAF8F5] to-transparent z-20 pointer-events-none" />
 
         <div
-          className="flex items-center w-max animate-marquee-left"
+          className="flex items-center w-max animate-marquee-left will-change-transform"
           style={{
-            animationPlayState: isHoveredRow1 ? 'paused' : 'running',
+            animationPlayState: !isInView || isHoveredRow1 ? 'paused' : 'running',
           }}
         >
           {row1Items.map((item, index) => {
@@ -127,9 +143,9 @@ export default function OppositeMovingRows({ onSelectReview }: OppositeMovingRow
         <div className="absolute right-0 top-0 bottom-0 w-16 sm:w-32 bg-gradient-to-l from-[#FAF8F5] to-transparent z-20 pointer-events-none" />
 
         <div
-          className="flex items-center w-max animate-marquee-right"
+          className="flex items-center w-max animate-marquee-right will-change-transform"
           style={{
-            animationPlayState: isHoveredRow2 ? 'paused' : 'running',
+            animationPlayState: !isInView || isHoveredRow2 ? 'paused' : 'running',
           }}
         >
           {row2Items.map((item, index) => {

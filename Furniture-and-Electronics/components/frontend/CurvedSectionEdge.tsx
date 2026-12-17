@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 
 interface CurvedSectionEdgeProps {
@@ -67,8 +67,12 @@ export default function CurvedSectionEdge({
     restDelta: 0.001,
   });
 
-  // Wave amplitude increases smoothly from 0 to amplitudeLimit (capped strictly at the limit)
-  const waveAmplitude = useTransform(smoothProgress, [0, 1], [0, amplitudeLimit]);
+  // Scale wave vertically on the GPU instead of mutating the SVG path string every frame
+  const waveScaleY = useTransform(smoothProgress, [0, 1], [0.15, 1]);
+  const staticWavePath = useMemo(
+    () => generateThreeWavePath(amplitudeLimit),
+    [amplitudeLimit]
+  );
 
   return (
     <div
@@ -80,17 +84,14 @@ export default function CurvedSectionEdge({
       aria-hidden="true"
     >
       {/* 3-Wave SVG Edge Pattern */}
-      <svg
-        className={`w-full block ${position === 'bottom' ? 'rotate-180' : ''}`}
-        style={{ height: '54px' }}
+      <motion.svg
+        className={`w-full block will-change-transform ${position === 'bottom' ? 'rotate-180' : ''}`}
+        style={{ height: '54px', scaleY: waveScaleY, transformOrigin: 'bottom center' }}
         viewBox="0 0 1440 60"
         preserveAspectRatio="none"
       >
-        <motion.path
-          d={useTransform(waveAmplitude, (a) => generateThreeWavePath(a))}
-          fill={fillColor}
-        />
-      </svg>
+        <path d={staticWavePath} fill={fillColor} />
+      </motion.svg>
     </div>
   );
 }

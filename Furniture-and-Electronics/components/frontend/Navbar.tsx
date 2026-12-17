@@ -45,45 +45,53 @@ export default function Navbar({
   const isManualScrollLock = useRef(false);
   const lockTimer = useRef<NodeJS.Timeout | null>(null);
 
-  // Monitor scroll position to adapt background theme and active section during organic scrolling
+  // Monitor scroll position (RAF-throttled) to adapt background theme and active section
   useEffect(() => {
-    const handleScroll = () => {
-      // If the user clicked directly on a nav item, ignore intermediate scroll events
+    let rafId = 0;
+    const sections: { id: string; label: string; theme: NavbarTheme }[] = [
+      { id: 'contact', label: 'Contact', theme: 'dark' },
+      { id: 'reviews', label: 'Reviews', theme: 'light' },
+      { id: 'shop-section', label: 'Products', theme: 'dark' },
+      { id: 'about', label: 'About', theme: 'light' },
+      { id: 'home', label: 'Home', theme: 'hero' },
+    ];
+
+    const evaluate = () => {
+      rafId = 0;
       if (isManualScrollLock.current) return;
 
       const scrollY = window.scrollY;
-
-      const sections: { id: string; label: string; theme: NavbarTheme }[] = [
-        { id: 'contact', label: 'Contact', theme: 'dark' },
-        { id: 'reviews', label: 'Reviews', theme: 'light' },
-        { id: 'shop-section', label: 'Products', theme: 'dark' },
-        { id: 'about', label: 'About', theme: 'light' },
-        { id: 'home', label: 'Home', theme: 'hero' },
-      ];
+      if (scrollY < 80) {
+        setActiveSection((prev) => (prev === 'Home' ? prev : 'Home'));
+        setActiveTheme((prev) => (prev === 'hero' ? prev : 'hero'));
+        return;
+      }
 
       for (const sec of sections) {
         const el = document.getElementById(sec.id);
         if (el) {
           const rect = el.getBoundingClientRect();
-          // If the section top is near or above the upper third of the viewport
           if (rect.top <= 160 && rect.bottom >= 100) {
-            setActiveSection(sec.label);
-            setActiveTheme(sec.theme);
+            setActiveSection((prev) => (prev === sec.label ? prev : sec.label));
+            setActiveTheme((prev) => (prev === sec.theme ? prev : sec.theme));
             break;
           }
         }
       }
+    };
 
-      // If near very top of page
-      if (scrollY < 80) {
-        setActiveSection('Home');
-        setActiveTheme('hero');
+    const handleScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(evaluate);
       }
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
+    evaluate();
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // When clicking directly on a section, lock scroll listener so pill directly targets destination

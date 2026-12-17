@@ -13,19 +13,34 @@ export default function Hero() {
     const video = videoRef.current;
     if (!section || !video || typeof IntersectionObserver === 'undefined') return;
 
+    let isVisible = false;
+    const syncVideoPlayback = () => {
+      const introActive = Boolean(
+        (window as unknown as { __laxmiIntroActive?: boolean }).__laxmiIntroActive
+      );
+      if (isVisible && !introActive) {
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    };
+
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          video.play().catch(() => {});
-        } else {
-          video.pause();
-        }
+        isVisible = entry.isIntersecting;
+        syncVideoPlayback();
       },
       { threshold: 0.05 }
     );
 
+    const handleIntroState = () => syncVideoPlayback();
+    window.addEventListener('laxmi-intro-state', handleIntroState);
     observer.observe(section);
-    return () => observer.disconnect();
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('laxmi-intro-state', handleIntroState);
+    };
   }, []);
 
   const handleScrollDown = () => {
@@ -41,13 +56,13 @@ export default function Hero() {
         ref={sectionRef}
         className="relative w-full max-w-[1536px] h-full rounded-[1.5rem] md:rounded-[3rem] overflow-hidden shadow-none flex flex-col items-center justify-center bg-white/10 group"
       >
-        {/* The Video Background (pauses automatically when scrolled out of view) */}
+        {/* The Video Background (pauses automatically when intro active or scrolled out of view) */}
         <video
           ref={videoRef}
-          autoPlay
           muted
           loop
           playsInline
+          preload="none"
           className="absolute inset-0 w-full h-full object-cover object-[65%] lg:object-center z-0 pointer-events-none"
         >
           <source

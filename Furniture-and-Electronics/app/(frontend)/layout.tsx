@@ -13,10 +13,18 @@ export default function FrontendLayout({
   children: React.ReactNode;
 }) {
   return (
-    <SmoothScrollProvider>
-      <div className="frontend-wrapper min-h-screen flex flex-col bg-[#f0f0f0] text-neutral-900">
-        {children}
-      </div>
-    </SmoothScrollProvider>
+    <>
+      <link rel="preload" as="video" href="/videos/Intro.mp4" type="video/mp4" />
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `try{if(sessionStorage.getItem('laxmi_intro_played')==='1'||window.matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.dataset.introDone='1';}}catch(e){}`,
+        }}
+      />
+      <SmoothScrollProvider>
+        <div className="frontend-wrapper min-h-screen flex flex-col bg-[#f0f0f0] text-neutral-900">
+          {children}
+        </div>
+      </SmoothScrollProvider>
+    </>
   );
 }

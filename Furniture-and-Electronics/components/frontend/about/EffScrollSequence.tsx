@@ -103,9 +103,10 @@ export default function EffScrollSequence() {
     ctx.drawImage(frame, dx, dy, drawW, drawH);
   }, []);
 
-  // Preload & pre-decode all 120 frames into GPU/memory ImageBitmaps (prevents scroll decode lag)
+  // Preload & pre-decode all 120 frames (wait until intro finishes so Intro.mp4 gets full bandwidth)
   useEffect(() => {
     let isCancelled = false;
+    let started = false;
     let completed = 0;
 
     const loadFrame = (index: number) => {
@@ -142,13 +143,31 @@ export default function EffScrollSequence() {
       img.onerror = () => finish(null);
     };
 
-    for (let i = 0; i < FRAME_COUNT; i += 1) {
-      loadFrame(i);
+    const startPreload = () => {
+      if (started || isCancelled) return;
+      started = true;
+      for (let i = 0; i < FRAME_COUNT; i += 1) {
+        loadFrame(i);
+      }
+    };
+
+    const introActive = Boolean(
+      (window as unknown as { __laxmiIntroActive?: boolean }).__laxmiIntroActive
+    );
+    if (!introActive) {
+      startPreload();
     }
+
+    const handleIntroState = (e: Event) => {
+      const active = (e as CustomEvent<{ active?: boolean }>).detail?.active;
+      if (!active) startPreload();
+    };
+    window.addEventListener("laxmi-intro-state", handleIntroState);
 
     const framesSnapshot = framesRef.current;
     return () => {
       isCancelled = true;
+      window.removeEventListener("laxmi-intro-state", handleIntroState);
       framesSnapshot.forEach((f) => {
         if (f instanceof ImageBitmap) f.close();
       });

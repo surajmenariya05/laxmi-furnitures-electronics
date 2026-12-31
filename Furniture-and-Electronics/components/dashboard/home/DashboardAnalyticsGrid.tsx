@@ -1,28 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import Link from "next/link";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-} from "recharts";
 import SalesAnalyticsChart from "./SalesAnalyticsChart";
-
-const COLORS = [
-  "#4f46e5",
-  "#10b981",
-  "#8b5cf6",
-  "#f59e0b",
-  "#ef4444",
-  "#06b6d4",
-  "#ec4899",
-];
+import StockByCategoryChart from "./StockByCategoryChart";
 
 interface DashboardAnalyticsGridProps {
   stats: any;
@@ -35,23 +16,6 @@ export default function DashboardAnalyticsGrid({
   notifications,
   onOpenSoldItems,
 }: DashboardAnalyticsGridProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const renderChart = (chartNode: React.ReactNode) => {
-    if (!mounted) {
-      return (
-        <div className="h-56 sm:h-64 flex items-center justify-center text-gray-400 text-xs">
-          Loading chart...
-        </div>
-      );
-    }
-    return chartNode;
-  };
-
   return (
     <>
       {/* Main Charts & Notifications Grid */}
@@ -145,58 +109,7 @@ export default function DashboardAnalyticsGrid({
       {/* Categories & Fast/Slow Product Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
         {/* Category distribution */}
-        <div className="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100">
-          <h3 className="text-base sm:text-lg font-bold text-gray-800 mb-2">
-            Stock by Category
-          </h3>
-          <p className="text-xs text-gray-400 mb-4 sm:mb-6 font-medium">
-            Visual distribution of inventory categories
-          </p>
-
-          <div className="h-56 sm:h-64">
-            {renderChart(
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={stats?.categoryStock || []}
-                  margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="#f3f4f6"
-                  />
-                  <XAxis
-                    dataKey="name"
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fontSize: 10, fill: "#9ca3af" }}
-                  />
-                  <YAxis
-                    tickLine={false}
-                    axisLine={false}
-                    tick={{ fontSize: 10, fill: "#9ca3af" }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#ffffff",
-                      border: "1px solid #f3f4f6",
-                      borderRadius: "8px",
-                    }}
-                    formatter={(value) => [value, "Stock units"]}
-                  />
-                  <Bar dataKey="stock" radius={[4, 4, 0, 0]}>
-                    {(stats?.categoryStock || []).map((_: any, index: number) => (
-                      <Cell
-                        key={`cell-${index}`}
-                        fill={COLORS[index % COLORS.length]}
-                      />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
+        <StockByCategoryChart data={stats?.categoryStock || []} />
 
         {/* Fast-Moving Items */}
         <div

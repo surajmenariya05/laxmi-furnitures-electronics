@@ -22,9 +22,17 @@ export default function NotificationBell() {
 
   useEffect(() => {
     fetchAlerts();
-    // Poll every 30 seconds
-    const interval = setInterval(fetchAlerts, 30000);
-    return () => clearInterval(interval);
+
+    // Refresh only when the user returns to this tab (no background polling loop)
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        fetchAlerts();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -89,6 +97,7 @@ export default function NotificationBell() {
           const nextState = !isOpen;
           setIsOpen(nextState);
           if (nextState) {
+            fetchAlerts();
             markAllAsRead();
           }
         }}

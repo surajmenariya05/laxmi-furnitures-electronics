@@ -106,7 +106,7 @@ export default function BillingHistoryPage() {
     if (!hasRecentPending) return;
 
     const interval = setInterval(() => {
-      if (!isValidating) {
+      if (!document.hidden && !isValidating) {
         mutate();
       }
     }, 10000);

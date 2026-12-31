@@ -2,7 +2,6 @@ import NextAuthSessionProvider from "@/components/dashboard/providers/SessionPro
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import KeepAlive from "@/components/dashboard/KeepAlive";
 import DashboardBackground from "@/components/dashboard/DashboardBackground";
 import DashboardShell from "@/components/dashboard/DashboardShell";
 import { DepartmentProvider } from "@/components/dashboard/department/DepartmentContext";
@@ -30,7 +29,6 @@ export default async function DashboardLayout({
     <NextAuthSessionProvider>
       <DepartmentProvider>
         <ToastProvider>
-          <KeepAlive />
           <div className="min-h-screen relative flex overflow-x-clip">
             {/* Fixed Dashboard Background Image with Frosted Readability Overlay */}
             <DashboardBackground src="/Minimalist White Hexagon Honeycomb.png" overlayOpacity={0.25} />

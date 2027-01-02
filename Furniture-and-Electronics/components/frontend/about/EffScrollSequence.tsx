@@ -9,9 +9,32 @@ import { ScrollTrigger } from "@/lib/frontend/gsap";
 // ============================================================================
 const FRAME_COUNT = 120;
 const FRAME_DIR = "/eff";
-const SECTION_HEIGHT = "800vh";
+const SECTION_HEIGHT = "500vh";
+const PRELOAD_BATCH_SIZE = 6;
+const PRIORITY_STRIDE = 4;
 
 const getFrameSrc = (index: number) => `${FRAME_DIR}/${index + 1}.webp`;
+
+function buildPriorityOrder(count: number, stride: number): number[] {
+  const order: number[] = [];
+  const seen = new Set<number>();
+
+  // Pass 1: Keyframes across entire timeline for immediate full-range scrubbing
+  for (let i = 0; i < count; i += stride) {
+    order.push(i);
+    seen.add(i);
+  }
+  if (count > 0 && !seen.has(count - 1)) {
+    order.push(count - 1);
+    seen.add(count - 1);
+  }
+
+  // Pass 2: Fill in remaining in-between frames
+  for (let i = 0; i < count; i += 1) {
+    if (!seen.has(i)) order.push(i);
+  }
+  return order;
+}
 
 interface StoryChapter {
   indexLabel: string;
@@ -71,83 +94,127 @@ export default function EffScrollSequence() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const framesRef = useRef<(DecodedFrame | null)[]>(new Array(FRAME_COUNT).fill(null));
   const currentFrameRef = useRef<number>(0);
-  const rafDrawRef = useRef<number>(0);
+  const lastDrawnFrameRef = useRef<number>(-1);
   const chapterRefs = useRef<(HTMLDivElement | null)[]>([]);
   const progressBarRef = useRef<HTMLDivElement>(null);
+  const loadingTextRef = useRef<HTMLSpanElement>(null);
 
-  const [loadedCount, setLoadedCount] = useState(0);
   const [isReady, setIsReady] = useState(false);
 
-  // Draw a pre-decoded frame centered with "cover" behavior (alpha: false avoids clearRect)
-  const drawFrame = useCallback((frameIndex: number) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d", { alpha: false });
-    if (!ctx) return;
+  // Find closest already-decoded frame so scrolling never freezes during preload
+  const resolveNearestFrame = useCallback((targetIndex: number): { index: number; frame: DecodedFrame } | null => {
+    const frames = framesRef.current;
+    const exact = frames[targetIndex];
+    if (exact) return { index: targetIndex, frame: exact };
 
-    const frame = framesRef.current[frameIndex];
-    if (!frame) return;
-
-    const iw = frame instanceof ImageBitmap ? frame.width : frame.naturalWidth;
-    const ih = frame instanceof ImageBitmap ? frame.height : frame.naturalHeight;
-    if (!iw || !ih) return;
-
-    const cw = canvas.width;
-    const ch = canvas.height;
-    const scale = Math.max(cw / iw, ch / ih);
-    const drawW = iw * scale;
-    const drawH = ih * scale;
-    const dx = (cw - drawW) / 2;
-    const dy = (ch - drawH) / 2;
-
-    ctx.drawImage(frame, dx, dy, drawW, drawH);
+    for (let offset = 1; offset < FRAME_COUNT; offset += 1) {
+      const prev = targetIndex - offset;
+      if (prev >= 0 && frames[prev]) {
+        return { index: prev, frame: frames[prev] as DecodedFrame };
+      }
+      const next = targetIndex + offset;
+      if (next < FRAME_COUNT && frames[next]) {
+        return { index: next, frame: frames[next] as DecodedFrame };
+      }
+    }
+    return null;
   }, []);
 
-  // Preload & pre-decode all 120 frames (wait until intro finishes so Intro.mp4 gets full bandwidth)
+  // Draw frame synchronously with "cover" framing (alpha: false avoids clearRect)
+  const drawFrame = useCallback(
+    (frameIndex: number, force = false) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d", { alpha: false });
+      if (!ctx) return;
+
+      const resolved = resolveNearestFrame(frameIndex);
+      if (!resolved) return;
+      if (!force && resolved.index === lastDrawnFrameRef.current) return;
+
+      const { frame, index } = resolved;
+      const iw = frame instanceof ImageBitmap ? frame.width : frame.naturalWidth;
+      const ih = frame instanceof ImageBitmap ? frame.height : frame.naturalHeight;
+      if (!iw || !ih) return;
+
+      const cw = canvas.width;
+      const ch = canvas.height;
+      const scale = Math.max(cw / iw, ch / ih);
+      const drawW = iw * scale;
+      const drawH = ih * scale;
+      const dx = (cw - drawW) / 2;
+      const dy = (ch - drawH) / 2;
+
+      ctx.drawImage(frame, dx, dy, drawW, drawH);
+      lastDrawnFrameRef.current = index;
+    },
+    [resolveNearestFrame]
+  );
+
+  // Prioritized batched preload (stride first, batches of 6, zero per-frame React re-renders)
   useEffect(() => {
     let isCancelled = false;
     let started = false;
     let completed = 0;
 
-    const loadFrame = (index: number) => {
-      const img = new Image();
-      img.decoding = "async";
-      img.src = getFrameSrc(index);
+    const loadSingleFrame = (index: number): Promise<void> =>
+      new Promise((resolve) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.src = getFrameSrc(index);
 
-      const finish = (decoded: DecodedFrame | null) => {
-        if (isCancelled) {
-          if (decoded instanceof ImageBitmap) decoded.close();
-          return;
-        }
-        framesRef.current[index] = decoded;
-        completed += 1;
-        setLoadedCount(completed);
+        const finish = (decoded: DecodedFrame | null) => {
+          if (isCancelled) {
+            if (decoded instanceof ImageBitmap) decoded.close();
+            resolve();
+            return;
+          }
+          framesRef.current[index] = decoded;
+          completed += 1;
 
-        if (index === currentFrameRef.current && decoded) {
-          drawFrame(index);
-        }
-        if (completed >= FRAME_COUNT) {
-          setIsReady(true);
-        }
-      };
+          if (loadingTextRef.current) {
+            const pct = Math.min(100, Math.round((completed / FRAME_COUNT) * 100));
+            loadingTextRef.current.textContent = `LOADING SHOWCASE · ${pct}%`;
+          }
 
-      img.onload = () => {
-        if (typeof createImageBitmap === "function") {
-          createImageBitmap(img)
-            .then((bitmap) => finish(bitmap))
-            .catch(() => finish(img));
-        } else {
-          finish(img);
-        }
-      };
-      img.onerror = () => finish(null);
-    };
+          // Redraw if this frame improves our currently displayed frame
+          if (
+            decoded &&
+            (lastDrawnFrameRef.current === -1 ||
+              Math.abs(index - currentFrameRef.current) <
+                Math.abs(lastDrawnFrameRef.current - currentFrameRef.current))
+          ) {
+            drawFrame(currentFrameRef.current, true);
+          }
 
-    const startPreload = () => {
+          resolve();
+        };
+
+        img.onload = () => {
+          if (typeof createImageBitmap === "function") {
+            createImageBitmap(img)
+              .then((bitmap) => finish(bitmap))
+              .catch(() => finish(img));
+          } else {
+            finish(img);
+          }
+        };
+        img.onerror = () => finish(null);
+      });
+
+    const startPreload = async () => {
       if (started || isCancelled) return;
       started = true;
-      for (let i = 0; i < FRAME_COUNT; i += 1) {
-        loadFrame(i);
+
+      const order = buildPriorityOrder(FRAME_COUNT, PRIORITY_STRIDE);
+      for (let i = 0; i < order.length; i += PRELOAD_BATCH_SIZE) {
+        if (isCancelled) return;
+        const batch = order.slice(i, i + PRELOAD_BATCH_SIZE);
+        await Promise.all(batch.map(loadSingleFrame));
+      }
+
+      if (!isCancelled) {
+        setIsReady(true);
       }
     };
 
@@ -155,12 +222,12 @@ export default function EffScrollSequence() {
       (window as unknown as { __laxmiIntroActive?: boolean }).__laxmiIntroActive
     );
     if (!introActive) {
-      startPreload();
+      void startPreload();
     }
 
     const handleIntroState = (e: Event) => {
       const active = (e as CustomEvent<{ active?: boolean }>).detail?.active;
-      if (!active) startPreload();
+      if (!active) void startPreload();
     };
     window.addEventListener("laxmi-intro-state", handleIntroState);
 
@@ -186,20 +253,17 @@ export default function EffScrollSequence() {
         canvas.width = width;
         canvas.height = height;
       }
-      drawFrame(currentFrameRef.current);
+      drawFrame(currentFrameRef.current, true);
     };
 
     syncCanvasSize();
     window.addEventListener("resize", syncCanvasSize);
     return () => {
       window.removeEventListener("resize", syncCanvasSize);
-      if (rafDrawRef.current) {
-        window.cancelAnimationFrame(rafDrawRef.current);
-      }
     };
   }, [drawFrame]);
 
-  // Drive frame index & chapter overlays 1:1 with Lenis-synced ScrollTrigger (no double lerp)
+  // Drive frame index & chapter overlays directly inside gsap.ticker's ScrollTrigger tick
   useGSAP(
     () => {
       const section = sectionRef.current;
@@ -211,12 +275,7 @@ export default function EffScrollSequence() {
 
         if (nextIndex !== currentFrameRef.current) {
           currentFrameRef.current = nextIndex;
-          if (rafDrawRef.current) {
-            window.cancelAnimationFrame(rafDrawRef.current);
-          }
-          rafDrawRef.current = window.requestAnimationFrame(() => {
-            drawFrame(nextIndex);
-          });
+          drawFrame(nextIndex);
         }
 
         STORY_CHAPTERS.forEach((chapter, idx) => {
@@ -244,16 +303,10 @@ export default function EffScrollSequence() {
 
       return () => {
         trigger.kill();
-        if (rafDrawRef.current) {
-          window.cancelAnimationFrame(rafDrawRef.current);
-          rafDrawRef.current = 0;
-        }
       };
     },
     { scope: sectionRef }
   );
-
-  const loadPercent = Math.min(100, Math.round((loadedCount / FRAME_COUNT) * 100));
 
   return (
     <section
@@ -263,10 +316,11 @@ export default function EffScrollSequence() {
       style={{ height: SECTION_HEIGHT }}
     >
       <div className="sticky top-0 h-screen w-full overflow-hidden">
-        {/* Full-bleed Canvas Sequence */}
+        {/* Full-bleed Canvas Sequence (dedicated GPU layer) */}
         <canvas
           ref={canvasRef}
-          className="absolute inset-0 w-full h-full block"
+          className="absolute inset-0 w-full h-full block will-change-transform"
+          style={{ transform: "translateZ(0)" }}
           aria-label="Laxmi Furnitures and Electronics craftsmanship showcase"
         />
 
@@ -276,10 +330,10 @@ export default function EffScrollSequence() {
           className="absolute inset-0 pointer-events-none bg-gradient-to-r from-[#14191D]/85 via-[#14191D]/20 to-[#14191D]/80"
         />
 
-        {/* Subtle Loading Indicator until all 120 frames finish preloading */}
+        {/* Subtle Loading Indicator (DOM-updated via ref — zero per-frame React re-renders) */}
         {!isReady && (
           <div className="absolute bottom-8 right-8 z-30 px-4 py-2 rounded-full bg-black/55 border border-white/15 text-xs font-mono tracking-widest text-[#E3DAC9] pointer-events-none">
-            LOADING SHOWCASE · {loadPercent}%
+            <span ref={loadingTextRef}>LOADING SHOWCASE · 0%</span>
           </div>
         )}
 
